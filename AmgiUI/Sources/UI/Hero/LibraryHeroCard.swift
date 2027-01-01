@@ -36,9 +36,9 @@ public struct LibraryHeroCard: View {
             HStack(spacing: 8) {
                 summary.fixedSize()
                 Spacer()
-                startButton.fixedSize().padding(.trailing, 16)
+                startButton.fixedSize()
             }
-            VStack(alignment: .leading, spacing: 12) { summary; startButton.padding(.horizontal, 16) }
+            VStack(alignment: .leading, spacing: 12) { summary; startButton }
         }
         .padding(.vertical, 6)
     }
@@ -57,7 +57,7 @@ public struct LibraryHeroCard: View {
 
     @ViewBuilder private var startButton: some View {
         if data.totalDue > 0 {
-            DeckStudyButton(isDisabled: false, onTap: onStartReview)
+            DeckStudyButton(isDisabled: false, insideList: true, onTap: onStartReview)
         }
     }
 }

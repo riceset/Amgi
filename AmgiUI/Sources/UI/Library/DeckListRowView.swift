@@ -60,10 +60,11 @@ public struct DeckListRowView: View {
                         .amgiFont(.body)
                         .foregroundStyle(palette.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    trailingContent
+                    DeckCountColumns(row: data)
                     if !expandable {
                         Image(systemName: "chevron.forward")
                             .amgiFont(.micro)
+                            .frame(width: 16)
                             .foregroundStyle(palette.textTertiary)
                             .accessibilityHidden(true)
                     }
@@ -83,7 +84,7 @@ public struct DeckListRowView: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .padding(.trailing, -14)
+                .padding(.trailing, -16)
                 .accessibilityLabel(isExpanded ? "Collapse subdecks" : "Expand subdecks")
             }
         }
@@ -107,16 +108,35 @@ public struct DeckListRowView: View {
         }
     }
 
-    @ViewBuilder
-    private var trailingContent: some View {
-        if data.totalCount == 0 {
-            Image(systemName: "checkmark").foregroundStyle(palette.textTertiary)
-        } else {
-            Text("\(data.totalCount)")
-                .monospacedDigit()
-                .foregroundStyle(palette.accent)
-                .accessibilityLabel("\(data.totalCount) due")
+}
+
+struct DeckCountColumns: View {
+    let row: DeckRowViewData?
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(spacing: 4) {
+            column("New", row?.newCount, palette.cardStateNew, width: 36)
+            column("Learning", row?.learnCount, palette.cardStateLearning, width: 56)
+            column("Review", row?.reviewCount, palette.cardStateReview, width: 44)
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.65)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private func column(_ title: String, _ count: Int?, _ color: Color, width: CGFloat) -> some View {
+        Group {
+            if let count {
+                Text(String(count))
+                    .font(.body.monospacedDigit())
+                    .foregroundStyle(count == 0 ? palette.textTertiary : color)
+                    .accessibilityLabel("\(count) \(title)")
+            } else {
+                Text(title).font(.caption.weight(.medium)).foregroundStyle(palette.textSecondary)
+            }
+        }
+        .frame(width: width)
     }
 }
 
