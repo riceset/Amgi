@@ -581,6 +581,7 @@ private extension ReviewSession {
         }
         preparedNext = nil
 
+        isFinished = false
         currentQueuedCard = next
         currentNote = prepared.note
         if let notetype = prepared.notetype {
@@ -696,7 +697,7 @@ extension ReviewSession {
         session.remainingCounts = counts
         session.deckName = "한국어 · Vocab Typing"
         session.nextIntervals = [.again: "<1m", .hard: "8m", .good: "1d", .easy: "4d"]
-        session.canUndo = reviewed > 0
+        session.canUndo = !isFinished && reviewed > 0
         session.templateName = "Card 1"
         return session
     }

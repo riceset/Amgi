@@ -94,23 +94,21 @@ public struct PeriodStatsCard: View {
                 statItem(title: "Reviewed", value: String(period == .day ? Int(today.answerCount) : agg.total))
                 statItem(title: "Study time", value: formatMillis(period == .day ? UInt64(today.answerMillis) : agg.timeMillis))
             }
-            Divider()
-            DisclosureGroup("Review breakdown") {
-                VStack(spacing: 12) {
-                    if period == .day {
-                        LabeledContent("Correct", value: todayAccuracy)
-                        LabeledContent("Mature accuracy", value: todayMatureAccuracy)
-                        statBadge("New", count: today.learnCount, color: palette.cardStateNew)
-                        statBadge("Relearn", count: today.relearnCount, color: palette.cardStateRelearn)
-                        statBadge("Review", count: today.reviewCount, color: palette.cardStateLearning)
-                        statBadge("Again", count: today.answerCount - today.correctCount, color: palette.danger)
-                    } else {
-                        statBadge("New", count: agg.learn, color: palette.cardStateNew)
-                        statBadge("Relearn", count: agg.relearn, color: palette.cardStateRelearn)
-                        statBadge("Young", count: agg.young, color: palette.cardStateLearning)
-                        statBadge("Mature", count: agg.mature, color: palette.cardStateMature)
-                    }
-                }.padding(.top, 12)
+        Divider()
+            VStack(spacing: 12) {
+                if period == .day {
+                    LabeledContent("Correct", value: todayAccuracy)
+                    LabeledContent("Mature accuracy", value: todayMatureAccuracy)
+                    statBadge("New", count: today.learnCount, color: palette.cardStateNew)
+                    statBadge("Relearn", count: today.relearnCount, color: palette.cardStateRelearn)
+                    statBadge("Review", count: today.reviewCount, color: palette.cardStateLearning)
+                    statBadge("Again", count: today.answerCount - today.correctCount, color: palette.danger)
+                } else {
+                    statBadge("New", count: agg.learn, color: palette.cardStateNew)
+                    statBadge("Relearn", count: agg.relearn, color: palette.cardStateRelearn)
+                    statBadge("Young", count: agg.young, color: palette.cardStateLearning)
+                    statBadge("Mature", count: agg.mature, color: palette.cardStateMature)
+                }
             }
         }
     }

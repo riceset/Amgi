@@ -55,6 +55,11 @@ package struct DeckListView: View {
 
     @Environment(\.colorScheme) private var reviewScheme
 
+    private var streakTitle: String {
+        guard case .loaded(_, let hero, _) = model.state else { return "Study" }
+        return "\(hero.streak) day streak"
+    }
+
     package var body: some View {
         LibraryListContent(
             state: model.state,
@@ -73,7 +78,7 @@ package struct DeckListView: View {
             onCreateDeck: { showCreateSheet = true }
         )
         .equatable()
-        .navigationTitle("Study")
+        .navigationTitle(streakTitle)
         .navigationDestination(item: $pendingDeck) { deck in
             DeckDetailView(deck: deck)
         }

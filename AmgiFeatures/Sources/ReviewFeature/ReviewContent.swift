@@ -84,18 +84,20 @@ struct ReviewContent: View {
             .navigationBarTitleDisplayMode(.inline)
             #if canImport(UIKit)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        onDismiss()
-                    } label: {
-                        Image(systemName: "xmark")
+                if !session.isFinished {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            onDismiss()
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .accessibilityLabel("Close")
                     }
-                    .accessibilityLabel("Close")
                 }
                 ToolbarItem(placement: .principal) {
                     ReviewDeckTitle(session: session, preview: swipePreview, showInterval: showNextReviewTime)
                 }
-                if showRemainingDays {
+                if showRemainingDays && !session.isFinished {
                     if #available(iOS 26, *) {
                         ToolbarSpacer(.fixed, placement: .topBarLeading)
                     }
@@ -107,13 +109,15 @@ struct ReviewContent: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     ReviewUndoButton(session: session, shortcutEnabled: keyboardActive)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    CardActionsMenu(
-                        session: session,
-                        cardActions: cardActions,
-                        destination: $destination,
-                        confirmDeleteNote: $confirmDeleteNote
-                    )
+                if !session.isFinished {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        CardActionsMenu(
+                            session: session,
+                            cardActions: cardActions,
+                            destination: $destination,
+                            confirmDeleteNote: $confirmDeleteNote
+                        )
+                    }
                 }
             }
             #endif
@@ -171,7 +175,7 @@ struct ReviewContent: View {
             ReviewDeckTitle(session: session, preview: swipePreview, showInterval: showNextReviewTime)
             Spacer()
 
-            if showRemainingDays {
+            if showRemainingDays && !session.isFinished {
                 ReviewPositionCounter(session: session)
             }
             ReviewUndoButton(session: session, shortcutEnabled: keyboardActive)
@@ -508,30 +512,104 @@ private struct ReviewFinishedView: View {
     let onDone: () -> Void
 
     @Environment(\.palette) private var palette
-    @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 64
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var celebrating = false
 
     var body: some View {
-        VStack(spacing: AmgiSpacing.lg) {
-            Spacer()
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: glyphSize))
-                .foregroundStyle(palette.positive)
-                .accessibilityHidden(true)   // "Congratulations!" below says it
-            Text("Congratulations!")
-                .amgiFont(.sectionHeading)
-                .foregroundStyle(palette.textPrimary)
-            Text("You've reviewed \(session.sessionStats.reviewed) cards")
-                .amgiFont(.body)
-                .foregroundStyle(palette.textSecondary)
-            if session.sessionStats.reviewed > 0 {
-                Text("Accuracy: \(Int(session.sessionStats.accuracy * 100))%")
-                    .amgiFont(.body)
-                    .foregroundStyle(palette.textSecondary)
+        let stats = session.sessionStats
+        GeometryReader { bounds in
+            ScrollView {
+                VStack(spacing: 22) {
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(.system(size: 86))
+                        .foregroundStyle(palette.positive.gradient)
+                        .background(Circle().fill(palette.positive.opacity(0.22)).blur(radius: 32))
+                        .accessibilityHidden(true)
+                    Text(stats.reviewed > 0 ? "Congratulations!" : "All caught up")
+                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .minimumScaleFactor(0.75)
+                        .multilineTextAlignment(.center)
+                    if stats.reviewed > 0 {
+                        HStack(spacing: 0) {
+                            metric(String(stats.reviewed), "Reviewed")
+                            Divider().frame(height: 44)
+                            metric(stats.accuracy.formatted(.percent.precision(.fractionLength(0))), "Accuracy")
+                        }
+                        .padding(.top, 10)
+                    } else {
+                        Text("No cards due right now.").foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .frame(maxWidth: 440)
+                .frame(maxWidth: .infinity, minHeight: bounds.size.height)
             }
-            Spacer()
-            Button("Done", action: onDone)
-                .buttonStyle(AmgiPrimaryButtonStyle())
-                .padding()
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom) {
+            doneButton.padding(.horizontal, 28).padding(.vertical, 18)
+        }
+        .overlay {
+            if celebrating && !reduceMotion {
+                ReviewConfetti().allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        .task {
+            guard stats.reviewed > 0, !reduceMotion else { return }
+            celebrating = true
+            try? await Task.sleep(for: .seconds(2.6))
+            celebrating = false
+        }
+    }
+
+    private func metric(_ value: String, _ label: LocalizedStringKey) -> some View {
+        VStack(spacing: 6) {
+            Text(value).font(.system(.title, design: .rounded, weight: .bold)).monospacedDigit()
+            Text(label).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var doneButton: some View {
+        let button = Button(action: onDone) {
+            Text("Done").font(.headline).frame(maxWidth: 360)
+        }
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        if #available(iOS 26, macOS 26, *) {
+            button.buttonStyle(.glassProminent)
+        } else {
+            button.buttonStyle(.borderedProminent)
+        }
+    }
+}
+
+private struct ReviewConfetti: View {
+    @State private var start = Date.now
+
+    var body: some View {
+        TimelineView(.animation) { tick in
+            Canvas { context, size in
+                let colors: [Color] = [.mint, .yellow, .pink, .cyan, .orange, .purple]
+                let elapsed = tick.date.timeIntervalSince(start)
+                for i in 0..<88 {
+                    let t = elapsed - Double(i % 11) * 0.026
+                    guard t > 0 else { continue }
+                    let side = i.isMultiple(of: 2) ? 1.0 : -1.0
+                    let speed = 0.12 + Double(i * 37 % 83) / 100
+                    let lift = 0.68 + Double(i * 23 % 61) / 100
+                    let x = size.width * (side > 0 ? speed * t : 1 - speed * t)
+                    let y = size.height * (0.58 - lift * t + 0.72 * t * t)
+                    var piece = context
+                    piece.opacity = max(0, min(1, (2.5 - elapsed) * 2))
+                    piece.translateBy(x: x, y: y)
+                    piece.rotate(by: .radians(Double(i) + t * 6 * side))
+                    piece.scaleBy(x: cos(t * 9 + Double(i)), y: 1)
+                    let rect = CGRect(x: -2.5, y: -5, width: 5, height: 10)
+                    piece.fill(Path(roundedRect: rect, cornerRadius: 1.5), with: .color(colors[i % colors.count]))
+                }
+            }
         }
     }
 }

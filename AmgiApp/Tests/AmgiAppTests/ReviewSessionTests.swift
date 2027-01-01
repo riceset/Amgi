@@ -722,6 +722,29 @@ import AnkiServices
         }
     }
 
+    @Test func undoFinalAnswerReopensReview() async throws {
+        let card = stubCard(1, note: 100)
+        let gathers = Tally()
+        try await withDependencies { deps in
+            stubReviewClients(&deps, gathers: gathers) { gather in
+                gather == 2 ? stubQueue([], new: 0) : stubQueue([card], new: 1)
+            }
+            deps.collectionService.undoLast = {}
+        } operation: {
+            let s = ReviewSession(deckId: DeckID(1))
+            s.start()
+            try await pollUntil { !s.isAdvancing }
+            s.answer(rating: .good)
+            try await pollUntil { !s.isAdvancing }
+            #expect(s.isFinished && s.canUndo)
+            s.undo()
+            try await pollUntil { !s.isAdvancing }
+            #expect(!s.isFinished)
+            #expect(s.currentCardId == card.card.id)
+            #expect(s.sessionStats.reviewed == 0)
+        }
+    }
+
     /// A take-out landing during an in-flight undo must wait: clearing
     /// `lastRating` first would skip the undo's stats rollback.
     @Test func aTakeOutDuringAnUndoStillRollsBackTheStats() async throws {

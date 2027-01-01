@@ -69,11 +69,18 @@ struct StatsDashboardContent: View {
     // MARK: - Filters
 
     private var filters: some View {
-        HStack(spacing: AmgiSpacing.md) {
-            deckMenu
-            Spacer()
-            periodMenu
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                deckMenu
+                Spacer(minLength: 0)
+                periodMenu
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                deckMenu
+                periodMenu
+            }
         }
+        .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -111,7 +118,7 @@ struct StatsDashboardContent: View {
         } label: {
             filterCapsule(
                 icon: "calendar",
-                label: period.shortLabel
+                label: period.rawValue
             )
         }
         .accessibilityLabel("Time period")
@@ -119,19 +126,23 @@ struct StatsDashboardContent: View {
     }
 
     private func filterCapsule(icon: String, label: String) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 10) {
             Image(systemName: icon)
-                .amgiFont(.caption)
+                .font(.subheadline)
+                .foregroundStyle(palette.textSecondary)
                 .accessibilityHidden(true)
             Text(label)
                 .fontWeight(.medium)
                 .lineLimit(1)
-            Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: 8))
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(palette.textSecondary)
                 .accessibilityHidden(true)
         }
-        .amgiFont(.body)
-        .amgiCapsuleControl()
+        .font(.subheadline)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 44)
+        .background(palette.surfaceElevated, in: Capsule())
         .foregroundStyle(palette.textPrimary)
     }
 
@@ -140,6 +151,7 @@ struct StatsDashboardContent: View {
     @ViewBuilder
     private func charts(_ graphs: GraphsSnapshot) -> some View {
         StatsChartStack(graphs: graphs, period: period)
+            .environment(\.amgiCardShowsBorder, false)
     }
 }
 

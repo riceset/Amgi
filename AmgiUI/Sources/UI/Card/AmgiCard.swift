@@ -20,6 +20,10 @@ public enum AmgiCardBackground: Sendable {
     case gradient(start: Color, end: Color, angle: Angle = .degrees(135))
 }
 
+public extension EnvironmentValues {
+    @Entry var amgiCardShowsBorder: Bool = true
+}
+
 /// Atomic rounded panel used by every "card" surface in Amgi.
 /// Owns background fill, corner radius, hairline edge, and content insets.
 /// Higher-level shapes (`AmgiHeroSummary`, future tile / streak cards)
@@ -31,6 +35,8 @@ public struct AmgiCard<Content: View>: View {
     @ViewBuilder public let content: () -> Content
 
     @Environment(\.palette) private var palette
+
+    @Environment(\.amgiCardShowsBorder) private var showsBorder
 
     public init(
         background: AmgiCardBackground = .surface,
@@ -53,8 +59,10 @@ public struct AmgiCard<Content: View>: View {
             .background { backgroundView }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(palette.separator, lineWidth: 1)
+                if showsBorder {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(palette.separator, lineWidth: 1)
+                }
             }
     }
 
