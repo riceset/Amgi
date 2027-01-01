@@ -34,11 +34,9 @@ public struct DeckHero: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            DeckHeroTile(tone: tone, deckName: deckName)
-                .padding(.bottom, 8)
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(deckName).amgiFont(.displayHero).accessibilityHidden(true)
             titleRow
-            subtitleText
         }
     }
 
@@ -69,11 +67,6 @@ public struct DeckHero: View {
         .accessibilityLabel("Custom study deck")
     }
 
-    private var subtitleText: some View {
-        Text(subtitle)
-            .amgiFont(size: 15, weight: .regular, tracking: -0.24)
-            .foregroundStyle(palette.textSecondary)
-    }
 }
 
 // MARK: - Previews

@@ -318,6 +318,7 @@ private extension DeckDetailView {
 
     static func subdeckRow(from node: DeckTreeNode) -> DeckSubdeckRowData {
         DeckSubdeckRowData(
+            profile: AccountStore.shared.selectedID,
             id: node.id.rawValue,
             name: node.name,
             fullName: node.fullName,

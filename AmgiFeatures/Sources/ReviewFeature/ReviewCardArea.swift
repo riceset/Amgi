@@ -41,7 +41,15 @@ struct ReviewCardArea: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @AppStorage(ReviewPreferences.fourRatings) private var fourRatings = false
     @AppStorage(ReviewPreferences.keyboardOnly) private var keyboardOnly = false
-    @GestureState private var drag: CGFloat = 0
+    private enum Swipe {
+        case idle, scrolling, tracking(CGFloat)
+        var distance: CGFloat {
+            if case let .tracking(x) = self { return x }
+            return 0
+        }
+    }
+    @GestureState private var drag = Swipe.idle
+    @State private var scrollStart: CGPoint?
     @State private var exit: CGFloat = 0
     @State private var isCommitting = false
 
@@ -80,7 +88,7 @@ struct ReviewCardArea: View {
     }
 
     private var cardContent: some View {
-        VStack(spacing: 0) {
+        ZStack(alignment: .bottom) {
             #if targetEnvironment(macCatalyst) || os(macOS)
             cardSurface(isBack: session.showAnswer)
                 .frame(maxWidth: 740)
@@ -90,10 +98,19 @@ struct ReviewCardArea: View {
             swipeSurface
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
-                .background(session.cardChromeColor)
+                .ignoresSafeArea(.container, edges: .bottom)
 
             #endif
 
+            controls
+        }
+        .background(session.cardChromeColor.ignoresSafeArea())
+        .animation(AmgiMotion.quick, value: session.showAnswer)
+        .onDisappear { isCommitting = false; exit = 0 }
+    }
+
+    private var controls: some View {
+        VStack(spacing: 0) {
             if session.isTypedAnswerCard {
                 TypedAnswerField(session: session)
             }
@@ -106,11 +123,7 @@ struct ReviewCardArea: View {
                 } else if session.showAnswer {
                     answerButtons.frame(maxWidth: fourRatings ? 456 : 254)
                 } else {
-                    Button("Show Answer") { session.revealAnswer() }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.regular)
-                        .keyboardShortcut(keyboardActive ? KeyboardShortcut(.space, modifiers: []) : nil)
-                        .padding(.vertical, 10)
+                    revealButton.controlSize(.regular).padding(.vertical, 10)
                 }
             }
             #else
@@ -121,23 +134,29 @@ struct ReviewCardArea: View {
                     answerButtons.frame(maxWidth: fourRatings ? 620 : 380)
                 }
             } else {
-                Button {
-                    session.revealAnswer()
-                } label: {
-                    Text("Show Answer")
-                        .amgiFont(.bodyEmphasis)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                }
-                .buttonStyle(.borderedProminent)
-                .frame(maxWidth: 320)
-                .keyboardShortcut(keyboardActive ? KeyboardShortcut(.space, modifiers: []) : nil)
-                .padding()
+                revealButton.controlSize(.large).padding(.vertical, 12)
             }
             #endif
         }
-        .animation(AmgiMotion.quick, value: session.showAnswer)
-        .onDisappear { isCommitting = false; exit = 0 }
+    }
+
+    private var reservedBottom: CGFloat {
+        #if targetEnvironment(macCatalyst) || os(macOS)
+        if keyboardOnly && !voiceOver && !session.isTypedAnswerCard { return 0 }
+        #endif
+        let input: CGFloat = session.isTypedAnswerCard ? 64 : 0
+        return input + (usesSwipes ? 34 : 116)
+    }
+
+    @ViewBuilder private var revealButton: some View {
+        let button = Button("Show Answer") { session.revealAnswer() }
+            .buttonBorderShape(.capsule)
+            .keyboardShortcut(keyboardActive ? KeyboardShortcut(.space, modifiers: []) : nil)
+        if #available(iOS 26, macOS 26, *) {
+            button.buttonStyle(.glassProminent)
+        } else {
+            button.buttonStyle(.borderedProminent)
+        }
     }
 
     private var shortcutBar: some View {
@@ -160,22 +179,20 @@ struct ReviewCardArea: View {
 
     private var swipeSurface: some View {
         GeometryReader { proxy in
-            let x = isCommitting ? exit : drag
-            let threshold = min(proxy.size.width * 0.26, 130)
+            let width = proxy.size.width
+            let threshold = min(width * 0.23, 110)
+            let x = drag.distance
             let rating: Rating = x < 0 ? .again : .good
-            ZStack {
-                cardSurface(isBack: session.showAnswer)
-                .frame(width: proxy.size.width, height: proxy.size.height)
+
+            // Keep WebKit stationary during tracking so scrolling and selection
+            // never move the document out from under the finger.
+            cardSurface(isBack: session.showAnswer)
+                .frame(width: width, height: proxy.size.height)
                 .background(session.cardChromeColor)
-                .rotationEffect(.degrees(reduceMotion ? 0 : Double(x / max(1, proxy.size.width)) * 5))
-                .offset(x: reduceMotion ? 0 : x)
+                .offset(x: reduceMotion ? 0 : exit)
                 .opacity(isCommitting ? 0 : 1)
-                .animation(drag == 0 && !isCommitting ? AmgiMotion.quick : nil, value: drag)
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-            .contentShape(Rectangle())
-            .overlay(alignment: x < 0 ? .topTrailing : .topLeading) {
-                    if abs(x) > 8 {
+                .overlay(alignment: .bottom) {
+                    if usesSwipes && !isCommitting && abs(x) > 12 {
                         HStack(spacing: 6) {
                             Image(systemName: x < 0 ? "arrow.left" : "checkmark")
                             Text(x < 0 ? "Again" : "Good")
@@ -184,31 +201,56 @@ struct ReviewCardArea: View {
                             }
                         }
                         .amgiFont(.bodyEmphasis)
+                        .foregroundStyle(x < 0 ? palette.danger : palette.positive)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .background(palette.surface, in: Capsule())
-                        .padding(20)
-                        .opacity(min(1, abs(x) / (threshold * 0.68)))
+                        .amgiMaterial(.regular, in: Capsule())
+                        .padding(.bottom, 24)
+                        .opacity(abs(x) >= threshold ? 1 : 0.55)
                         .allowsHitTesting(false)
                     }
                 }
                 .simultaneousGesture(
-                    DragGesture(minimumDistance: 18, coordinateSpace: .global)
+                    DragGesture(minimumDistance: 16, coordinateSpace: .global)
                         .updating($drag) { value, current, _ in
+                            guard !isCommitting, !session.isAdvancing else { return }
+                            if case .scrolling = current { return }
                             let d = value.translation
-                            guard usesSwipes, !isCommitting, !session.isAdvancing,
-                                  abs(d.width) > 1.6 * abs(d.height) else { return }
-                            current = d.width * 0.68
+                            current = abs(d.width) > 1.6 * abs(d.height)
+                                ? .tracking(d.width) : .scrolling
+                        }
+                        .onChanged { value in
+                            let d = value.translation
+                            if abs(d.width) <= 1.6 * abs(d.height) { scrollStart = value.startLocation }
                         }
                         .onEnded { value in
+                            defer { scrollStart = nil }
                             let d = value.translation
-                            guard abs(d.width) > threshold, abs(d.width) > 1.6 * abs(d.height) else { return }
-                            grade(d.width < 0 ? .again : .good, width: proxy.size.width)
+                            guard scrollStart != value.startLocation,
+                                  abs(d.width) >= threshold,
+                                  abs(d.width) > 1.6 * abs(d.height) else { return }
+                            grade(d.width < 0 ? .again : .good, width: width)
                         },
-                    isEnabled: usesSwipes
+                    isEnabled: usesSwipes && shortcutsEnabled && !isCommitting
                 )
         }
+        .clipped()
         .frame(maxWidth: .infinity)
+        .onChange(of: session.showAnswer) { _, shown in
+            if !shown { resetSwipe() }
+        }
+        .onChange(of: session.isAdvancing) { _, advancing in
+            if !advancing { resetSwipe() }
+        }
+    }
+
+    private func resetSwipe() {
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            exit = 0
+            isCommitting = false
+        }
     }
 
     private func grade(_ rating: Rating, width: CGFloat = 480) {
@@ -222,8 +264,7 @@ struct ReviewCardArea: View {
             if session.currentCardId == id && session.showAnswer && !session.isAdvancing {
                 session.answer(rating: rating)
             }
-            exit = 0
-            isCommitting = false
+            if !session.isAdvancing { resetSwipe() }
         }
     }
 
@@ -244,6 +285,7 @@ struct ReviewCardArea: View {
             dictionaryScanLength: dictionaryScanLength,
             lookupHighlight: lookupHighlight,
             contentAlignment: CardWebViewContentAlignment(rawValue: cardContentAlignment) ?? .center,
+            bottomContentInset: reservedBottom,
             onAudioStateChange: { playing in session.updateAudioPlaying(playing) },
             onCardBackgroundColorChange: { color, isDark in
                 session.updateCardChrome(color: color, isDark: isDark)

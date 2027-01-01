@@ -41,12 +41,12 @@ public struct DeckListRowView: View {
                     .amgiFont(.cardTitle)
                     .frame(width: 28)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
                     Text(data.name)
                         .amgiFont(.body)
                             .foregroundStyle(palette.textPrimary)
                     if data.subdeckCount > 0 || data.totalCount == 0 {
-                        Text(metaLine)
+                        Text(metaLine).lineLimit(1).layoutPriority(-1)
                         .amgiFont(.caption)
                         .foregroundStyle(palette.textSecondary)
                     }
@@ -58,7 +58,8 @@ public struct DeckListRowView: View {
                     .foregroundStyle(palette.textTertiary)
                     .accessibilityHidden(true)
             }
-            .padding(.vertical, 14)
+            .padding(.vertical, 8)
+            .frame(minHeight: 54)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

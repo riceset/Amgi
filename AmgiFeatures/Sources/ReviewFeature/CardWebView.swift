@@ -95,22 +95,59 @@ struct CardWebView {
     }
 
     func makeWebView(coordinator: CardWebViewCoordinator) -> WKWebView {
+        if let warm = Self.pending {
+            Self.pending = nil
+            if warm.delegate.isPageLoaded, warm.view.url != nil {
+                let controller = warm.view.configuration.userContentController
+                controller.removeAllScriptMessageHandlers()
+                Self.bindHandlers(controller, coordinator)
+                warm.view.navigationDelegate = coordinator
+                coordinator.lastPageSignature = warm.delegate.lastPageSignature
+                coordinator.isPageLoaded = true
+                return warm.view
+            }
+        }
+        return Self.freshWebView(coordinator: coordinator)
+    }
+
+    // Only the empty bundled frame is staged. Never cache a user's card or callbacks.
+    private static var pending: (view: WKWebView, delegate: CardWebViewCoordinator)?
+
+    static func prepare(dark: Bool) {
+        guard pending?.delegate.lastPageSignature != String(dark) else { return }
+        let delegate = CardWebViewCoordinator()
+        let view = freshWebView(coordinator: delegate)
+        delegate.lastPageSignature = String(dark)
+        pending = (view, delegate)
+        view.loadHTMLString(frameHTML(isDarkMode: dark), baseURL: CardAssetPath.cardBaseURL)
+    }
+
+    private static func frameHTML(isDarkMode: Bool) -> String {
+        let htmlClass = Self.htmlClasses(isDarkMode: isDarkMode)
+        let playIconHTML = Self.audioButtonIconHTML(systemName: "play.circle", alt: "Play", isDarkMode: isDarkMode)
+        let pauseIconHTML = Self.audioButtonIconHTML(systemName: "pause.circle", alt: "Pause", isDarkMode: isDarkMode)
+        let baseTag = CardAssetPath.mediaBaseTag()
+
+        return Self.buildFrameHTML(
+            htmlClass: htmlClass,
+            isDarkMode: isDarkMode,
+            playIconHTML: playIconHTML,
+            pauseIconHTML: pauseIconHTML,
+            baseTag: baseTag
+        )
+    }
+
+    private static func freshWebView(coordinator: CardWebViewCoordinator) -> WKWebView {
         let config = WKWebViewConfiguration()
+        bindHandlers(config.userContentController, coordinator)
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.setURLSchemeHandler(CardAssetScheme(), forURLScheme: CardAssetPath.scheme)
-        config.userContentController.add(coordinator, name: "amgiAudioState")
-        config.userContentController.add(coordinator, contentWorld: CardWebViewCoordinator.linkWorld, name: "amgiOpenLink")
         config.userContentController.addUserScript(WKUserScript(
             source: CardWebViewCoordinator.linkTapScript,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: false,
             in: CardWebViewCoordinator.linkWorld
         ))
-        config.userContentController.add(coordinator, name: "amgiSpeakTts")
-        config.userContentController.add(coordinator, name: "amgiStopTts")
-        config.userContentController.add(coordinator, name: "amgiCardTheme")
-        config.userContentController.add(coordinator, name: "amgiLookupText")
-        config.userContentController.add(coordinator, name: "amgiShowAnswer")
 
         config.userContentController.addUserScript(WKUserScript(
             source: LookupExtractionScript.source,
@@ -129,6 +166,16 @@ struct CardWebView {
         webView.scrollView.showsVerticalScrollIndicator = false
         webView.navigationDelegate = coordinator
         return webView
+    }
+
+    private static func bindHandlers(_ controller: WKUserContentController, _ coordinator: CardWebViewCoordinator) {
+        controller.add(coordinator, name: "amgiAudioState")
+        controller.add(coordinator, contentWorld: CardWebViewCoordinator.linkWorld, name: "amgiOpenLink")
+        controller.add(coordinator, name: "amgiSpeakTts")
+        controller.add(coordinator, name: "amgiStopTts")
+        controller.add(coordinator, name: "amgiCardTheme")
+        controller.add(coordinator, name: "amgiLookupText")
+        controller.add(coordinator, name: "amgiShowAnswer")
     }
 
     static func dismantleWebView(_ webView: WKWebView, coordinator: CardWebViewCoordinator) {
@@ -188,10 +235,19 @@ struct CardWebView {
 
             // Build the JS call that shows the card – passed via evaluateJavaScript so
             // HTML content never lives inside a <script> literal in the page source.
+            // Override only the page canvas, leaving nested examples and media intact.
+            let canvas = isDarkMode ? "black" : "white"
+            let pageCSS = cardCSS + """
+
+            html:root, html:root body.card, html:root body.card #qa, html:root .card-frame {
+                background-color: \(canvas) !important;
+                background-image: none !important;
+            }
+            """
             let showCardScript = Self.showCardScript(
                 processedHTML: processedHTML,
                 prefetchHTML: prefetchHTML,
-                cardCSS: cardCSS,
+                cardCSS: pageCSS,
                 isAnswerSide: isAnswerSide,
                 lookupPopupEnabled: lookupPopupEnabled,
                 dictionaryScanLength: dictionaryScanLength,
@@ -212,23 +268,8 @@ struct CardWebView {
                 coordinator.lastPageSignature = pageSignature
                 coordinator.lastContentSignature = contentSignature
                 coordinator.isPageLoaded = false
-                let htmlClass = Self.htmlClasses(isDarkMode: isDarkMode)
-                let playIconHTML = Self.audioButtonIconHTML(systemName: "play.circle", alt: "Play", isDarkMode: isDarkMode)
-                let pauseIconHTML = Self.audioButtonIconHTML(systemName: "pause.circle", alt: "Pause", isDarkMode: isDarkMode)
-                let baseTag = CardAssetPath.mediaBaseTag()
-                // Stash the show-card call so we can run it once the page finishes loading.
                 coordinator.pendingUpdateScript = showCardScript
-
-                let styledHTML = Self.buildFrameHTML(
-                    htmlClass: htmlClass,
-                    isDarkMode: isDarkMode,
-                    playIconHTML: playIconHTML,
-                    pauseIconHTML: pauseIconHTML,
-                    baseTag: baseTag
-                )
-
-                // Use cardBaseURL so that MathJax, fonts, and other resources load correctly.
-                // The CardAssetScheme handler processes amgi-asset:// URLs.
+                let styledHTML = Self.frameHTML(isDarkMode: isDarkMode)
                 webView.loadHTMLString(styledHTML, baseURL: CardAssetPath.cardBaseURL)
             } else {
                 coordinator.lastContentSignature = contentSignature
@@ -299,5 +340,12 @@ extension CardWebView: UIViewRepresentable {
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: CardWebViewCoordinator) {
         dismantleWebView(webView, coordinator: coordinator)
+    }
+}
+
+@MainActor
+package enum ReviewPreparation {
+    package static func prepare(dark: Bool) {
+        CardWebView.prepare(dark: dark)
     }
 }

@@ -8,7 +8,7 @@
 public import SwiftUI
 
 public struct Palette: Sendable, Equatable {
-    public let background: Color
+    public internal(set) var background: Color
     public let surface: Color
     public let surfaceElevated: Color
     public let border: Color

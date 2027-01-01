@@ -25,6 +25,7 @@ enum BrowseTool: Hashable {
 enum BrowseDestination {
     case addNote
     case addImageOcclusion
+    case filterTag
     case batchTag
     case findReplaceSelected
     case findReplaceAll

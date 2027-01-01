@@ -183,7 +183,7 @@ public struct LibraryListContent: View {
                             onDelete: { Task { await onDeleteDeck(row.id) } },
                             onRename: { onRenameDeck(row) }
                         )
-                        .modifier(DeckRowChrome(isSelected: row.id == selectedDeckID))
+                        .modifier(DeckRowChrome(isSelected: row.id == selectedDeckID, divider: row.id != rows.last?.id))
                     }
                 case .grid:
                     LazyVGrid(
@@ -234,6 +234,7 @@ public struct LibraryListContent: View {
 
 private struct DeckRowChrome: ViewModifier {
     let isSelected: Bool
+    let divider: Bool
 
     @Environment(\.palette) private var palette
 
@@ -241,7 +242,8 @@ private struct DeckRowChrome: ViewModifier {
         content
             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
             .listRowBackground(isSelected ? palette.accentSoft : palette.surfaceElevated)
-            .listRowSeparatorTint(palette.separator)
+            .listRowSeparator(.hidden)
+            .overlay(alignment: .bottom) { if divider { palette.separator.frame(height: 0.5) } }
     }
 }
 

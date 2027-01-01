@@ -246,7 +246,13 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         isPageLoaded = true
 
-        guard let pendingUpdateScript else { return }
+        guard let pendingUpdateScript else {
+            // The staging frame has no user content. Prepare bundled math assets while idle.
+            if lastContentSignature == nil {
+                webView.evaluateJavaScript("void amgiEnsureMathJaxReady(1500)")
+            }
+            return
+        }
         self.pendingUpdateScript = nil
         webView.evaluateJavaScript(pendingUpdateScript) { _, error in
             if let error {

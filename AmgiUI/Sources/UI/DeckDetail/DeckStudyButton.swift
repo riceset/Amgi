@@ -8,15 +8,11 @@
 public import SwiftUI
 import Theme
 
-/// Full-width "▶ Study Now" pill. Disabled state dims to 40% and drops
-/// the accent shadow. No spinner — Container manages any pending state
-/// externally if needed.
 public struct DeckStudyButton: View {
     public let isDisabled: Bool
     public let disabledHint: String
     public let onTap: () -> Void
 
-    @Environment(\.palette) private var palette
 
     public init(
         isDisabled: Bool,
@@ -29,27 +25,21 @@ public struct DeckStudyButton: View {
     }
 
     public var body: some View {
-        Button(action: onTap) {
+        let button = Button(action: onTap) {
             HStack(spacing: 8) {
-                Image(systemName: "play.fill")
-                    .font(.callout.weight(.semibold))
-                Text("Study Now")
-                    .amgiFont(.bodyEmphasis)
+                Image(systemName: "play.fill").accessibilityHidden(true)
+                Text("Start review").fontWeight(.semibold)
             }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(palette.accent, in: RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous))
-            .opacity(isDisabled ? 0.4 : 1.0)
-            .shadow(
-                color: (isDisabled || palette.elevation == .ring) ? .clear : palette.accent.opacity(0.28),
-                radius: 8, x: 0, y: 6
-            )
         }
-        .buttonStyle(.pressScale)
+        .controlSize(.large)
+        .buttonBorderShape(.capsule)
         .disabled(isDisabled)
-        .accessibilityLabel("Study now")
         .accessibilityHint(isDisabled ? disabledHint : "Start a review session")
+        if #available(iOS 26, macOS 26, watchOS 26, *) {
+            button.buttonStyle(.glassProminent)
+        } else {
+            button.buttonStyle(.borderedProminent)
+        }
     }
 }
 

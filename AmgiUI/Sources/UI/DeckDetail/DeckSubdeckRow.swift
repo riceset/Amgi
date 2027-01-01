@@ -34,14 +34,9 @@ public struct DeckSubdeckRow: View {
         Button(action: onTap) {
             HStack(spacing: 14) {
                 ZStack(alignment: .bottomTrailing) {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(palette.textPrimary.opacity(0.05))
-                        .overlay(
-                            Image(systemName: "rectangle.stack")
-                                .font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(palette.textSecondary)
-                                .accessibilityHidden(true)
-                        )
+                    DeckEmojiLabel(profile: data.profile, id: data.id, name: data.name)
+                        .amgiFont(.sectionHeading)
+                        .accessibilityHidden(true)
                     if data.isFiltered {
                         Image(systemName: "bolt.fill")
                             .font(.system(size: 9, weight: .bold))

@@ -46,7 +46,7 @@ package struct ReviewView: View {
     private var showNextReviewTime: Bool = true
 
     @Shared(.appStorage(ReaderPreferences.Keys.tapLookup))
-    private var tapLookup: Bool = true
+    private var tapLookup: Bool = false
 
     @Shared(.appStorage(ReviewPreferences.Keys.playAudioInSilentMode))
     private var playAudioInSilentMode: Bool = false
@@ -59,6 +59,8 @@ package struct ReviewView: View {
         self.onDismiss = onDismiss
         self._session = State(initialValue: ReviewSession(deckId: deckId))
     }
+
+    @Environment(\.colorScheme) private var reviewScheme
 
     package var body: some View {
         ReviewContent(
@@ -87,6 +89,7 @@ package struct ReviewView: View {
         }
         .onDisappear {
             ReviewAudioSession.release()
+            ReviewPreparation.prepare(dark: reviewScheme == .dark)
             Task { await writeWidgetSnapshot() }
         }
     }

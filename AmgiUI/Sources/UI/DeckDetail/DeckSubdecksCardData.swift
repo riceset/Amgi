@@ -10,6 +10,7 @@ import Foundation
 /// Pure DTO for a row in the Subdecks card. UI stays decoupled from
 /// AnkiKit's `DeckTreeNode` — Containers map from the tree.
 public struct DeckSubdeckRowData: Equatable, Hashable, Identifiable, Sendable {
+    public let profile: String
     public let id: Int64
     public let name: String
     public let fullName: String
@@ -19,6 +20,7 @@ public struct DeckSubdeckRowData: Equatable, Hashable, Identifiable, Sendable {
     public let isFiltered: Bool
 
     public init(
+        profile: String = "",
         id: Int64,
         name: String,
         fullName: String,
@@ -27,6 +29,7 @@ public struct DeckSubdeckRowData: Equatable, Hashable, Identifiable, Sendable {
         reviewCount: Int,
         isFiltered: Bool
     ) {
+        self.profile = profile
         self.id = id
         self.name = name
         self.fullName = fullName

@@ -46,17 +46,19 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
 
     public var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
+            LazyVStack(alignment: .leading, spacing: 26) {
                 heroSection
-                statsSection
-                ctaSection
+                Divider()
+                queueSection
                 customStudySection
                 subdecksSection
                 heatmapSection
                 insightsSection
             }
+            .frame(maxWidth: 740)
             .padding(.horizontal, 20)
-            .padding(.top, 6)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 16)
             .padding(.bottom, 32)
         }
         .background(palette.background.ignoresSafeArea())
@@ -82,24 +84,55 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
     }
 
     @ViewBuilder
-    private var statsSection: some View {
-        switch state {
-        case .loading:
-            DeckDetailTile(data: .zero)
-                .redacted(reason: .placeholder)
-        case .loaded(let data):
-            DeckDetailTile(data: data.tileCounts)
+    private var queueSection: some View {
+        if case .loaded(let data) = state {
+            let counts = data.tileCounts
+            let total = counts.newCount + counts.learnCount + counts.reviewCount
+            let summary = VStack(alignment: .leading, spacing: 6) {
+                Text(total == 0 ? "All caught up" : "\(total) due today")
+                    .amgiFont(.cardTitle).monospacedDigit()
+                let parts = data.subtitle.components(separatedBy: " · ")
+                if parts.count == 2, parts[1].hasSuffix("-day streak") {
+                    HStack(spacing: 6) {
+                        Image(systemName: "flame.fill").foregroundStyle(palette.warning)
+                        Text(parts[1]).amgiFont(.bodyEmphasis)
+                    }
+                } else if data.isEmpty {
+                    Text(data.subtitle).amgiFont(.caption).foregroundStyle(palette.textSecondary)
+                }
+            }
+            let start = DeckStudyButton(isDisabled: data.isEmpty) { onAction(.studyNow) }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    summary.fixedSize()
+                    Spacer()
+                    start.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 16) {
+                    summary
+                    start
+                }
+            }
+            VStack(spacing: 16) {
+                queueRow("New", counts.newCount, palette.cardStateNew)
+                queueRow("Learning", counts.learnCount, palette.cardStateLearning)
+                queueRow("Review", counts.reviewCount, palette.cardStateReview)
+            }
+            .padding(.vertical, 6)
+        } else {
+            ProgressView()
         }
     }
 
-    @ViewBuilder
-    private var ctaSection: some View {
-        switch state {
-        case .loading:
-            DeckStudyButton(isDisabled: true, onTap: {})
-        case .loaded(let data):
-            DeckStudyButton(isDisabled: data.isEmpty) { onAction(.studyNow) }
+    private func queueRow(_ label: String, _ count: Int, _ color: Color) -> some View {
+        HStack(spacing: 12) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(label).amgiFont(.body)
+            Spacer()
+            Text("\(count)").monospacedDigit().amgiFont(.bodyEmphasis)
+                .foregroundStyle(count > 0 ? palette.textPrimary : palette.textSecondary)
         }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -138,8 +171,12 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
     @ViewBuilder
     private var insightsSection: some View {
         if case .loaded(let data) = state {
-            VStack(alignment: .leading, spacing: 6) {
-                sectionHeader("Insights")
+            Divider()
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Insights")
+                    .amgiFont(.bodyEmphasis)
+                    .foregroundStyle(palette.textSecondary)
+                    .accessibilityAddTraits(.isHeader)
                 InsightsCard(data: data.insights)
             }
         }
@@ -149,8 +186,7 @@ public struct DeckDetailScreen<HeatmapSlot: View>: View {
 
     private func sectionHeader(_ text: String) -> some View {
         Text(text)
-            .amgiFont(size: 12, weight: .semibold, tracking: 0.4)
-            .textCase(.uppercase)
+            .amgiFont(.bodyEmphasis)
             .foregroundStyle(palette.textTertiary)
             .padding(.leading, 4)
             .padding(.top, 6)

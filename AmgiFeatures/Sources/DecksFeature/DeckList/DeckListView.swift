@@ -6,6 +6,7 @@
 //
 
 package import SwiftUI
+import ReviewFeature
 package import AppCore
 import AppShared
 import UI
@@ -52,6 +53,8 @@ package struct DeckListView: View {
         _model = State(initialValue: model)
     }
 
+    @Environment(\.colorScheme) private var reviewScheme
+
     package var body: some View {
         LibraryListContent(
             state: model.state,
@@ -82,6 +85,7 @@ package struct DeckListView: View {
                 renameTarget = nil
             }
         }
+        .task(id: reviewScheme) { ReviewPreparation.prepare(dark: reviewScheme == .dark) }
         .task(id: store.generation) { await model.load() }
     }
 

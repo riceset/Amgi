@@ -26,8 +26,14 @@ private struct ThemedRootModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .environment(\.palette, manager.palette(for: systemScheme))
+            .environment(\.palette, appPalette)
             .preferredColorScheme(preferredScheme)
+    }
+
+    private var appPalette: Palette {
+        var palette = manager.palette(for: systemScheme)
+        if (preferredScheme ?? systemScheme) == .dark { palette.background = .black }
+        return palette
     }
 
     private var preferredScheme: ColorScheme? {

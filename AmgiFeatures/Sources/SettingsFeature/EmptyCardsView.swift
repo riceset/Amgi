@@ -170,6 +170,14 @@ struct EmptyCardsContent: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(palette.background)
+            } else if model.noteEntries.isEmpty {
+                Text("No empty cards found")
+                    .amgiFont(.body)
+                    .foregroundStyle(palette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(palette.background)
             } else {
                 resultsList
             }
@@ -178,19 +186,9 @@ struct EmptyCardsContent: View {
 
     private var resultsList: some View {
         List {
-            if model.noteEntries.isEmpty {
-                Section {
-                    Label("No empty cards found", systemImage: "checkmark.circle")
-                        .amgiStatusText(.positive)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.vertical, 8)
-                        .listRowBackground(palette.surfaceElevated)
-                }
-            } else {
-                summarySection
-                affectedNotesSection
-                deleteSection
-            }
+            summarySection
+            affectedNotesSection
+            deleteSection
         }
         .scrollContentBackground(.hidden)
         .background(palette.background)

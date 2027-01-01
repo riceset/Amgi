@@ -42,10 +42,7 @@ package struct BrowseView: View {
     // expression here blows past the Swift type-checker's time budget, so each
     // layer applies only a few modifiers.
     package var body: some View {
-        @Bindable var model = model
         decoratedContent
-            .searchable(text: $model.searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search notes...")
-            .searchFocused($searchFocused)
             .task { await model.loadInitial() }
             // Keyed on the assembled query so text, deck, and tag changes all
             // restart one search — SwiftUI cancels the previous run, which is
@@ -105,7 +102,8 @@ package struct BrowseView: View {
         BrowseContent(
             model: model,
             selectionState: $selectionState,
-            onSwipeDelete: { destination = .deleteNote($0) }
+            onSwipeDelete: { destination = .deleteNote($0) },
+            searchFocus: $searchFocused
         )
         .sheet(isPresented: $destination.addNote) {
             AddNoteView {
@@ -136,6 +134,12 @@ package struct BrowseView: View {
         .sheet(isPresented: $destination.findReplaceAll) {
             FindReplaceSheet(noteIDs: []) {
                 Task { await model.performSearch() }
+            }
+        }
+        .sheet(isPresented: $destination.filterTag) {
+            TagFilterSheet(tags: model.allTags, selected: model.activeTag) { tag in
+                model.activeTag = tag
+                destination = nil
             }
         }
         .sheet(isPresented: $destination.batchTag) {
@@ -175,6 +179,10 @@ package struct BrowseView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
+                    Button("Filter by tag", systemImage: "tag") { destination = .filterTag }
+                    if let tag = model.activeTag {
+                        Button("Clear tag “\(tag)”", systemImage: "xmark.circle") { model.activeTag = nil }
+                    }
                     if !model.notes.isEmpty {
                         Section {
                             Button("Select", systemImage: "checkmark.circle") {
@@ -187,7 +195,7 @@ package struct BrowseView: View {
                                     Text(order.rawValue).tag(order)
                                 }
                             }
-                            .pickerStyle(.inline)
+                            .pickerStyle(.menu)
                         }
                     }
                     Section {
@@ -300,13 +308,43 @@ struct BrowseContent: View {
     @Binding var selectionState: BrowseSelectionState
     let onSwipeDelete: (NoteRecord) -> Void
 
+    var searchFocus: FocusState<Bool>.Binding? = nil
+    @FocusState private var localFocus: Bool
+
     var body: some View {
-        statefulContent
-            .safeAreaInset(edge: .top) {
-                if !model.allDecks.isEmpty || !model.allTags.isEmpty {
-                    filterBar
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(palette.textSecondary)
+                TextField("Search notes", text: $model.searchText)
+                    .textFieldStyle(.plain)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.search)
+                    .focused(searchFocus ?? $localFocus)
+                if !model.searchText.isEmpty {
+                    Button { model.searchText = "" } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Clear search")
+                    .tint(palette.textSecondary)
                 }
             }
+            .padding(.leading, 14)
+            .padding(.trailing, 6)
+            .frame(minHeight: 44)
+            .background(palette.surfaceElevated, in: Capsule())
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            if !model.allDecks.isEmpty || model.activeTag != nil {
+                filterBar
+            }
+            statefulContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+                .scrollDismissesKeyboard(.interactively)
+        }
+        .background(palette.background)
     }
 
     @ViewBuilder
@@ -341,6 +379,7 @@ struct BrowseContent: View {
         List {
             ForEach(model.sortedNotes, id: \.id) { note in
                 noteRow(note)
+                    .listRowBackground(palette.background)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) {
                             onSwipeDelete(note)
@@ -355,6 +394,9 @@ struct BrowseContent: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(palette.background)
     }
 
     @ViewBuilder
@@ -392,6 +434,7 @@ struct BrowseContent: View {
                     NoteContextMenuButton(model: model, noteId: note.id) {
                         Task { await model.performSearch() }
                     }
+                    .tint(palette.textSecondary)
                 }
                 .contentShape(Rectangle())
                 .simultaneousGesture(
@@ -423,108 +466,79 @@ struct BrowseContent: View {
     // MARK: - Filter Bar
 
     private var filterBar: some View {
-        VStack(spacing: 0) {
-            if !model.allDecks.isEmpty {
-                deckFilterBar
-            }
-            if !model.allTags.isEmpty {
-                tagChipRow
-            }
-        }
-        .background(.bar)
-    }
-
-    private var tagChipRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                chipButton(label: "All", isSelected: model.activeTag == nil) {
-                    model.activeTag = nil
-                }
-                ForEach(model.allTags, id: \.self) { tag in
-                    chipButton(label: tag, isSelected: model.activeTag == tag) {
-                        model.activeTag = (model.activeTag == tag) ? nil : tag
+        HStack(spacing: 12) {
+            Menu {
+                Button("All decks") { model.activeDeck = nil }
+                Divider()
+                ForEach(model.allDecks) { deck in
+                    Button { model.activeDeck = deck } label: {
+                        if model.activeDeck?.id == deck.id {
+                            Label(deck.name, systemImage: "checkmark")
+                        } else {
+                            Text(deck.name)
+                        }
                     }
                 }
-            }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-        }
-    }
-
-    private var deckFilterBar: some View {
-        VStack(spacing: 0) {
-            // Top-level deck chips
-            ScrollView(.horizontal, showsIndicators: false) {
+            } label: {
                 HStack(spacing: 8) {
-                    chipButton(label: "All", isSelected: model.activeDeck == nil) {
-                        model.parentDeck = nil
-                        model.activeDeck = nil
-                    }
-                    ForEach(model.topLevelDecks) { deck in
-                        chipButton(
-                            label: deck.name,
-                            isSelected: model.parentDeck?.id == deck.id && model.activeDeck?.id == deck.id
-                        ) {
-                            model.parentDeck = deck
-                            model.activeDeck = deck
-                        }
-                    }
+                    Image(systemName: "rectangle.stack")
+                    Text(model.activeDeck?.name ?? "All decks").lineLimit(1).truncationMode(.head)
+                    Image(systemName: "chevron.down").amgiFont(.caption)
                 }
-                .padding(.horizontal)
-                .padding(.vertical, 8)
+                .amgiFont(.bodyEmphasis)
             }
-
-            // Subdeck row — stays visible as long as a parent with children is selected
-            if !model.childDecks.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        // "All" chip = parent deck (includes subdecks)
-                        chipButton(
-                            label: "All",
-                            isSelected: model.activeDeck?.id == model.parentDeck?.id,
-                            small: true
-                        ) {
-                            model.activeDeck = model.parentDeck
-                        }
-                        ForEach(model.childDecks) { child in
-                            chipButton(
-                                label: shortName(child.name),
-                                isSelected: model.activeDeck?.id == child.id,
-                                small: true
-                            ) {
-                                model.activeDeck = child
-                            }
-                        }
-                    }
-                    .padding(.horizontal)
-                    .padding(.bottom, 8)
+            .tint(palette.textPrimary)
+            Spacer()
+            if let tag = model.activeTag {
+                Button { model.activeTag = nil } label: {
+                    Label(tag, systemImage: "xmark.circle.fill").lineLimit(1)
                 }
+                .accessibilityLabel("Clear tag \(tag)")
             }
         }
+        .padding(.horizontal, 20)
+        .frame(minHeight: 48)
+        .background(palette.background)
     }
 }
 
-private extension BrowseContent {
-    func chipButton(
-        label: String,
-        isSelected: Bool,
-        small: Bool = false,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Text(label)
-                .amgiFont(small ? .caption : .body)
-                .padding(.horizontal, small ? 10 : 12)
-                .padding(.vertical, small ? 4 : 6)
-                .background(isSelected ? palette.accent : palette.surface)
-                .foregroundStyle(isSelected ? .white : palette.textPrimary)
-                .clipShape(Capsule())
-        }
-        .buttonStyle(.pressScale)
-    }
+private struct TagFilterSheet: View {
+    let tags: [String]
+    let selected: String?
+    let select: (String?) -> Void
+    @State private var query = ""
+    @Environment(\.dismiss) private var dismiss
 
-    func shortName(_ fullName: String) -> String {
-        String(fullName.split(separator: "::").last ?? Substring(fullName))
+    var body: some View {
+        let matches = tags.filter { query.isEmpty || $0.localizedCaseInsensitiveContains(query) }
+        NavigationStack {
+            List {
+                if query.isEmpty {
+                    Button("All tags") { select(nil) }
+                }
+                ForEach(matches, id: \.self) { tag in
+                    Button { select(tag) } label: {
+                        HStack {
+                            Text(tag)
+                            Spacer()
+                            if tag == selected { Image(systemName: "checkmark") }
+                        }
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .overlay {
+                if matches.isEmpty && !query.isEmpty { ContentUnavailableView.search(text: query) }
+            }
+            .navigationTitle("Filter by tag")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search tags")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
     }
 }
 
@@ -573,19 +587,10 @@ struct NoteRowView: View {
     let notetypeName: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(note.sfld)
-                .amgiFont(.body)
-                .lineLimit(1)
-            if let subtitle = composeNoteSubtitle(notetypeName: notetypeName, tags: note.tags) {
-                Text(subtitle)
-                    .amgiFont(.caption)
-                    .foregroundStyle(palette.textSecondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-        }
-        .padding(.vertical, 2)
+        Text(note.sfld.isEmpty ? (notetypeName ?? "Note") : note.sfld)
+            .amgiFont(.body)
+            .lineLimit(2)
+            .padding(.vertical, 10)
     }
 }
 

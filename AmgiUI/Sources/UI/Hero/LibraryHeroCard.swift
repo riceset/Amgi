@@ -57,19 +57,7 @@ public struct LibraryHeroCard: View {
 
     @ViewBuilder private var startButton: some View {
         if data.totalDue > 0 {
-            let button = Button(action: onStartReview) {
-                HStack(spacing: 8) {
-                    Image(systemName: "play.fill").accessibilityHidden(true)
-                    Text("Start review").fontWeight(.semibold)
-                }
-            }
-            .controlSize(.large)
-            .buttonBorderShape(.capsule)
-            if #available(iOS 26, macOS 26, watchOS 26, *) {
-                button.buttonStyle(.glassProminent)
-            } else {
-                button.buttonStyle(.borderedProminent)
-            }
+            DeckStudyButton(isDisabled: false, onTap: onStartReview)
         }
     }
 }

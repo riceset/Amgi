@@ -57,7 +57,7 @@ struct SettingsIconTile: View {
         Image(systemName: systemImage)
             .amgiFont(.body)
             .foregroundStyle(palette.textSecondary)
-            .frame(width: 24, height: 24)
+            .frame(width: 28, height: 24)
             .accessibilityHidden(true)
     }
 }
@@ -100,7 +100,7 @@ struct SettingsRowLink<Destination: View>: View {
             .frame(minHeight: 36)
             #else
             .padding(.vertical, AmgiSpacing.md)
-            .frame(minHeight: 44)
+            .frame(minHeight: 54)
             #endif
             .contentShape(Rectangle())
         }
@@ -130,14 +130,9 @@ struct SettingsGroup<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        AmgiCard(
-            background: .surface,
-            cornerRadius: palette.elevation == .ring ? AmgiRadius.inset : AmgiRadius.hero,
-            contentInsets: EdgeInsets()
-        ) {
-            VStack(spacing: 0) { content() }
-        }
-        .padding(.horizontal, AmgiSpacing.lg)
+        VStack(spacing: 0) { content() }
+            .background(palette.surfaceElevated, in: RoundedRectangle(cornerRadius: AmgiRadius.card, style: .continuous))
+            .padding(.horizontal, AmgiSpacing.lg)
     }
 }
 
@@ -148,11 +143,11 @@ struct SettingsSeparator: View {
     var body: some View {
         palette.separator
             .frame(height: 0.5)
-            .padding(.leading, AmgiSpacing.lg)
+            .padding(.horizontal, AmgiSpacing.lg)
     }
 }
 
-/// `.section-header` — uppercase, tracked, tertiary. Leading inset lands on
+/// `.section-header` — sentence case, secondary. Leading inset lands on
 /// the row content (group margin + row padding), not on the screen edge.
 struct SettingsSectionHeader: View {
     @Environment(\.palette) private var palette
@@ -161,10 +156,8 @@ struct SettingsSectionHeader: View {
 
     var body: some View {
         Text(title)
-            .amgiFont(.micro)
-            .fontWeight(.semibold)
-            .textCase(.uppercase)
-            .foregroundStyle(palette.textTertiary)
+            .amgiFont(.bodyEmphasis)
+            .foregroundStyle(palette.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, AmgiSpacing.xxl)
             .padding(.top, AmgiSpacing.xl)

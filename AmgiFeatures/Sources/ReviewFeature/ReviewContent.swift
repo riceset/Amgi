@@ -91,9 +91,15 @@ struct ReviewContent: View {
                     .accessibilityLabel("Close")
                 }
                 ToolbarItem(placement: .principal) {
-                    VStack(spacing: 2) {
-                        ReviewDeckTitle(session: session)
-                        if showRemainingDays { ReviewPositionCounter(session: session) }
+                    ReviewDeckTitle(session: session)
+                }
+                if showRemainingDays {
+                    if #available(iOS 26, *) {
+                        ToolbarSpacer(.fixed, placement: .topBarLeading)
+                    }
+                    ToolbarItem(placement: .topBarLeading) {
+                        ReviewPositionCounter(session: session)
+                            .padding(.horizontal, 5)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -329,8 +335,15 @@ private struct ReviewPositionCounter: View {
     var body: some View {
         let position = session.cardPosition
         let total = max(session.sessionTotal, 1)
-        Text("\(position)/\(total)")
+        let percent = position >= total ? 100 : min(99, Int(Double(position) / Double(total) * 100))
+        let exact = "\(position)/\(total)"
+        let compact = "\(position.formatted(.number.notation(.compactName)))/\(total.formatted(.number.notation(.compactName)))"
+        let label = exact.count <= 7 ? exact : (compact.count <= 7 ? compact : "\(percent)%")
+        Text(verbatim: label)
             .amgiFont(.caption)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: 66)
             .monospacedDigit()
             .foregroundStyle(palette.textSecondary)
             .contentTransition(.numericText())
