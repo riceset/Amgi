@@ -55,8 +55,9 @@ struct SettingsIconTile: View {
 
     var body: some View {
         Image(systemName: systemImage)
-            .amgiFont(.body)
-            .foregroundStyle(palette.textSecondary)
+            .font(.system(size: 19, weight: .medium))
+            .symbolRenderingMode(.hierarchical)
+            .foregroundStyle(tone.color(palette))
             .frame(width: 28, height: 24)
             .accessibilityHidden(true)
     }

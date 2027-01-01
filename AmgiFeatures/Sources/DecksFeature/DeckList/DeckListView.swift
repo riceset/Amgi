@@ -78,7 +78,7 @@ package struct DeckListView: View {
             onCreateDeck: { showCreateSheet = true }
         )
         .equatable()
-        .navigationTitle(streakTitle)
+        .compactTabTitle(streakTitle)
         .navigationDestination(item: $pendingDeck) { deck in
             DeckDetailView(deck: deck)
         }

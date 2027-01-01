@@ -7,13 +7,14 @@
 
 package import SwiftUI
 import Theme
+import UI
 package import AppCore
 import AppShared
 import BrowseFeature
 import TemplatesFeature
 
 /// Settings, following the `amgi-settings.jsx` screen in the Amgi design
-/// project: native large-title navigation bar, grouped inset panels, tinted glyph
+/// project: compact navigation title, grouped inset panels, tinted glyph
 /// tiles, trailing values, hairline footer.
 ///
 /// Row inventory is the app's real screens rather than the mock's — the
@@ -36,163 +37,150 @@ package struct SettingsView: View {
 
     package var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                appearanceSection
-                accountSection
+            VStack(alignment: .leading, spacing: 28) {
+                personalSection
                 studySection
                 maintenanceSection
                 aboutSection
                 footer
             }
+            .padding(.top, 22)
             .frame(maxWidth: 650)
             .frame(maxWidth: .infinity)
             .padding(.bottom, AmgiSpacing.xl)
         }
         .background(palette.background)
-        .navigationTitle("Settings")
+        .compactTabTitle("Settings")
     }
 
     // MARK: - Sections
 
-    private var appearanceSection: some View {
-        Group {
-            SettingsSectionHeader(title: "Appearance")
-            SettingsGroup {
-                SettingsRowLink(
-                    title: "Theme & Appearance",
-                    systemImage: "paintpalette",
-                    tone: .mature,
-                    detail: themeName
-                ) {
-                    AppearanceSettingsView(manager: .shared)
-                }
-            }
-        }
+    private var rowDivider: some View {
+        palette.separator
+            .frame(height: 0.5)
+            .padding(.leading, AmgiSpacing.lg + 28 + AmgiSpacing.md)
     }
 
-    private var accountSection: some View {
-        Group {
-            SettingsSectionHeader(title: "Account")
-            SettingsGroup {
-                SettingsRowLink(
-                    title: "Profiles",
-                    systemImage: "person.crop.circle",
-                    tone: .accent,
-                    detail: AccountStore.shared.current.displayName
-                ) {
-                    AccountsSettingsView(onSwitchProfile: onSwitchProfile)
-                }
-                SettingsSeparator()
-                SettingsRowLink(
-                    title: "Sync Server",
-                    systemImage: "arrow.triangle.2.circlepath",
-                    tone: .info
-                ) {
-                    SyncSettingsView()
-                }
+    private var personalSection: some View {
+        SettingsGroup {
+            SettingsRowLink(
+                title: "Theme & Appearance",
+                systemImage: "paintpalette.fill",
+                tone: .mature,
+                detail: themeName
+            ) {
+                AppearanceSettingsView(manager: .shared)
+            }
+            rowDivider
+            SettingsRowLink(
+                title: "Profiles",
+                systemImage: "person.crop.circle.fill",
+                tone: .accent,
+                detail: AccountStore.shared.current.displayName
+            ) {
+                AccountsSettingsView(onSwitchProfile: onSwitchProfile)
+            }
+            rowDivider
+            SettingsRowLink(
+                title: "Sync Server",
+                systemImage: "arrow.triangle.2.circlepath",
+                tone: .info
+            ) {
+                SyncSettingsView()
             }
         }
     }
 
     private var studySection: some View {
-        Group {
-            SettingsSectionHeader(title: "Study")
-            SettingsGroup {
-                SettingsRowLink(
-                    title: "Word Spotlight",
-                    systemImage: "character.book.closed",
-                    tone: .accent
-                ) {
-                    WordSpotlightSettingsView()
-                }
-                .accessibilityIdentifier("settings.wordSpotlight")
-                SettingsSeparator()
-                SettingsRowLink(
-                    title: "Review Behavior",
-                    systemImage: "timer",
-                    tone: .review
-                ) {
-                    ReviewSettingsView()
-                }
-                SettingsSeparator()
-                SettingsRowLink(
-                    title: "Manage Templates",
-                    systemImage: "doc.text",
-                    tone: .learning
-                ) {
-                    DeckTemplateListView()
-                }
-                SettingsSeparator()
-                SettingsRowLink(
-                    title: "Code Editor",
-                    systemImage: "chevron.left.forwardslash.chevron.right",
-                    tone: .link
-                ) {
-                    CodeEditorSettingsView()
-                }
+        SettingsGroup {
+            SettingsRowLink(
+                title: "Word Spotlight",
+                systemImage: "character.book.closed.fill",
+                tone: .accent
+            ) {
+                WordSpotlightSettingsView()
+            }
+            .accessibilityIdentifier("settings.wordSpotlight")
+            rowDivider
+            SettingsRowLink(
+                title: "Review Behavior",
+                systemImage: "timer",
+                tone: .review
+            ) {
+                ReviewSettingsView()
+            }
+            rowDivider
+            SettingsRowLink(
+                title: "Manage Templates",
+                systemImage: "doc.text.fill",
+                tone: .learning
+            ) {
+                DeckTemplateListView()
+            }
+            rowDivider
+            SettingsRowLink(
+                title: "Code Editor",
+                systemImage: "chevron.left.forwardslash.chevron.right",
+                tone: .link
+            ) {
+                CodeEditorSettingsView()
             }
         }
     }
 
     private var maintenanceSection: some View {
-        Group {
-            SettingsSectionHeader(title: "Maintenance")
-            SettingsGroup {
-                SettingsRowLink(
-                    title: "Manage Tags",
-                    systemImage: "tag",
-                    tone: .neutral
-                ) {
-                    TagsView()
-                }
-                SettingsSeparator()
-                SettingsRowLink(
-                    title: "Database",
-                    systemImage: "internaldrive",
-                    tone: .info
-                ) {
-                    MaintenanceView()
-                }
-                SettingsSeparator()
-                SettingsRowLink(
-                    title: "Empty Cards",
-                    systemImage: "square.dashed",
-                    tone: .danger
-                ) {
-                    EmptyCardsView()
-                }
-                SettingsSeparator()
-                SettingsRowLink(
-                    title: "Backups",
-                    systemImage: "clock.arrow.circlepath",
-                    tone: .mature
-                ) {
-                    BackupView(username: AccountStore.shared.current.displayName)
-                }
-                SettingsSeparator()
-                SettingsRowLink(
-                    title: "Media Check",
-                    systemImage: "photo",
-                    tone: .learning
-                ) {
-                    MediaCheckResultView()
-                }
+        SettingsGroup {
+            SettingsRowLink(
+                title: "Manage Tags",
+                systemImage: "tag.fill",
+                tone: .neutral
+            ) {
+                TagsView()
+            }
+            rowDivider
+            SettingsRowLink(
+                title: "Database",
+                systemImage: "internaldrive.fill",
+                tone: .info
+            ) {
+                MaintenanceView()
+            }
+            rowDivider
+            SettingsRowLink(
+                title: "Empty Cards",
+                systemImage: "square.dashed",
+                tone: .danger
+            ) {
+                EmptyCardsView()
+            }
+            rowDivider
+            SettingsRowLink(
+                title: "Backups",
+                systemImage: "clock.arrow.circlepath",
+                tone: .mature
+            ) {
+                BackupView(username: AccountStore.shared.current.displayName)
+            }
+            rowDivider
+            SettingsRowLink(
+                title: "Media Check",
+                systemImage: "photo.fill",
+                tone: .learning
+            ) {
+                MediaCheckResultView()
             }
         }
     }
 
     private var aboutSection: some View {
-        Group {
-            SettingsSectionHeader(title: "About")
-            SettingsGroup {
-                SettingsRowLink(
-                    title: "About Amgi",
-                    systemImage: "info.circle",
-                    tone: .accent,
-                    detail: appVersion
-                ) {
-                    AboutView()
-                }
+        SettingsGroup {
+            SettingsRowLink(
+                title: "About Amgi",
+                systemImage: "info.circle.fill",
+                tone: .accent,
+                detail: appVersion
+            ) {
+                AboutView()
             }
         }
     }
@@ -202,7 +190,6 @@ package struct SettingsView: View {
             .amgiFont(.micro)
             .foregroundStyle(palette.textTertiary)
             .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.top, 20)
             .padding(.bottom, AmgiSpacing.sm)
     }
 

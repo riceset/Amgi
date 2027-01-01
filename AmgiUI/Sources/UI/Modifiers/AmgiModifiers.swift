@@ -290,3 +290,26 @@ private struct AmgiChromeShadowModifier<S: InsettableShape>: ViewModifier {
             .shadow(color: shadowColor, radius: radius, x: x, y: y)
     }
 }
+
+public extension View {
+    func compactTabTitle(_ title: String) -> some View {
+        #if canImport(UIKit)
+        let heading = Text(title)
+            .font(.headline)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityAddTraits(.isHeader)
+        return navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if #available(iOS 26, *) {
+                    ToolbarItem(placement: .topBarLeading) { heading }
+                        .sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem(placement: .topBarLeading) { heading }
+                }
+            }
+        #else
+        return navigationTitle(title)
+        #endif
+    }
+}

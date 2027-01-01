@@ -60,7 +60,7 @@ public struct DeckListRowView: View {
                         .amgiFont(.body)
                         .foregroundStyle(palette.textPrimary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    DeckCountColumns(row: data)
+                    counts
                     if !expandable {
                         Image(systemName: "chevron.forward")
                             .amgiFont(.micro)
@@ -107,36 +107,20 @@ public struct DeckListRowView: View {
             Text("This will permanently delete the deck and all its cards.")
         }
     }
-
-}
-
-struct DeckCountColumns: View {
-    let row: DeckRowViewData?
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        HStack(spacing: 4) {
-            column("New", row?.newCount, palette.cardStateNew, width: 36)
-            column("Learning", row?.learnCount, palette.cardStateLearning, width: 56)
-            column("Review", row?.reviewCount, palette.cardStateReview, width: 44)
+    private var counts: some View {
+        HStack(spacing: 10) {
+            count(data.newCount, "New", palette.cardStateNew)
+            count(data.learnCount, "Learning", palette.cardStateLearning)
+            count(data.reviewCount, "Review", palette.cardStateReview)
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.65)
         .fixedSize(horizontal: true, vertical: false)
     }
 
-    private func column(_ title: String, _ count: Int?, _ color: Color, width: CGFloat) -> some View {
-        Group {
-            if let count {
-                Text(String(count))
-                    .font(.body.monospacedDigit())
-                    .foregroundStyle(count == 0 ? palette.textTertiary : color)
-                    .accessibilityLabel("\(count) \(title)")
-            } else {
-                Text(title).font(.caption.weight(.medium)).foregroundStyle(palette.textSecondary)
-            }
-        }
-        .frame(width: width)
+    private func count(_ value: Int, _ label: String, _ color: Color) -> some View {
+        Text(String(value))
+            .monospacedDigit()
+            .foregroundStyle(value == 0 ? palette.textTertiary : color)
+            .accessibilityLabel("\(value) \(label)")
     }
 }
 
