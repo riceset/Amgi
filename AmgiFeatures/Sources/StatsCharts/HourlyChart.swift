@@ -23,14 +23,13 @@ public struct HourlyChart: View {
     @Environment(\.palette) private var palette
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption) private var reviewChartHeight: CGFloat = 150
-    @ScaledMetric(relativeTo: .caption) private var accuracyChartHeight: CGFloat = 100
 
     // At accessibility sizes even 3 labels touch on a 320pt phone, and .greedy does not add a gap.
     private var hourTicks: [Int] { typeSize.isAccessibilitySize ? [0, 12] : [0, 4, 8, 12, 16, 20] }
 
     private var cappedReviewHeight: CGFloat { min(reviewChartHeight, 225) }
-    private var cappedAccuracyHeight: CGFloat { min(accuracyChartHeight, 150) }
-    private var chartsHeight: CGFloat { cappedReviewHeight + AmgiSpacing.sm + cappedAccuracyHeight }
+    private var chartsHeight: CGFloat { cappedReviewHeight }
+    @State private var accuracy = false
 
     private var hourData: [HoursBuckets.Hour] {
         switch period {
@@ -62,65 +61,72 @@ public struct HourlyChart: View {
         AmgiCard(
             background: .surface,
             cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
+            contentInsets: EdgeInsets(top: 22, leading: 20, bottom: 22, trailing: 20)
         ) {
-            VStack(alignment: .leading, spacing: AmgiSpacing.sm) {
+            VStack(alignment: .leading, spacing: 22) {
                 Text("Hourly Breakdown").amgiFont(.bodyEmphasis)
 
                 if entries.allSatisfy({ $0.total == 0 }) {
                     Text("No review data").foregroundStyle(palette.textSecondary).frame(height: chartsHeight)
                 } else {
-                    Chart(entries) { entry in
-                        BarMark(
-                            x: .value("Hour", entry.hour),
-                            y: .value("Reviews", entry.total)
-                        )
-                        .foregroundStyle(palette.accent.gradient)
-                        .accessibilityLabel(formatHour(entry.hour))
-                        .accessibilityValue(ChartSpeech.count(entry.total, "review"))
+                    Picker("Hourly metric", selection: $accuracy) {
+                        Text("Reviews").tag(false)
+                        Text("Accuracy").tag(true)
                     }
-                    .chartXAxis {
-                        AxisMarks(values: hourTicks) { value in
-                            AxisGridLine()
-                            if let h = value.as(Int.self) {
-                                AxisValueLabel(formatHour(h), collisionResolution: .greedy)
+                    .pickerStyle(.segmented)
+                    if !accuracy {
+                        Chart(entries) { entry in
+                            BarMark(
+                                x: .value("Hour", entry.hour),
+                                y: .value("Reviews", entry.total)
+                            )
+                            .foregroundStyle(palette.accent.gradient)
+                            .accessibilityLabel(formatHour(entry.hour))
+                            .accessibilityValue(ChartSpeech.count(entry.total, "review"))
+                        }
+                        .chartXAxis {
+                            AxisMarks(values: hourTicks) { value in
+                                AxisGridLine()
+                                if let h = value.as(Int.self) {
+                                    AxisValueLabel(formatHour(h), collisionResolution: .greedy)
+                                }
                             }
                         }
-                    }
-                    .chartXScale(domain: 0...23)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility3)
-                    .frame(height: cappedReviewHeight)
+                        .chartXScale(domain: 0...23)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+                        .frame(height: cappedReviewHeight)
+                    } else {
+                        Chart(entries) { entry in
+                            LineMark(
+                                x: .value("Hour", entry.hour),
+                                y: .value("Correct %", entry.correctPct)
+                            )
+                            .foregroundStyle(palette.positive)
+                            .interpolationMethod(.catmullRom)
+                            .accessibilityLabel(formatHour(entry.hour))
+                            .accessibilityValue("\(ChartSpeech.percent(entry.correctPct)) correct")
 
-                    Chart(entries) { entry in
-                        LineMark(
-                            x: .value("Hour", entry.hour),
-                            y: .value("Correct %", entry.correctPct)
-                        )
-                        .foregroundStyle(palette.positive)
-                        .interpolationMethod(.catmullRom)
-                        .accessibilityLabel(formatHour(entry.hour))
-                        .accessibilityValue("\(ChartSpeech.percent(entry.correctPct)) correct")
-
-                        AreaMark(
-                            x: .value("Hour", entry.hour),
-                            y: .value("Correct %", entry.correctPct)
-                        )
-                        .foregroundStyle(palette.positive.opacity(0.1))
-                        .interpolationMethod(.catmullRom)
-                    }
-                    .chartXAxis {
-                        AxisMarks(values: hourTicks) { value in
-                            AxisGridLine()
-                            if let h = value.as(Int.self) {
-                                AxisValueLabel(formatHour(h), collisionResolution: .greedy)
+                            AreaMark(
+                                x: .value("Hour", entry.hour),
+                                y: .value("Correct %", entry.correctPct)
+                            )
+                            .foregroundStyle(palette.positive.opacity(0.1))
+                            .interpolationMethod(.catmullRom)
+                        }
+                        .chartXAxis {
+                            AxisMarks(values: hourTicks) { value in
+                                AxisGridLine()
+                                if let h = value.as(Int.self) {
+                                    AxisValueLabel(formatHour(h), collisionResolution: .greedy)
+                                }
                             }
                         }
+                        .chartXScale(domain: 0...23)
+                        .chartYScale(domain: 0...100)
+                        .chartYAxisLabel("Correct %")
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+                        .frame(height: cappedReviewHeight)
                     }
-                    .chartXScale(domain: 0...23)
-                    .chartYScale(domain: 0...100)
-                    .chartYAxisLabel("Correct %")
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility3)
-                    .frame(height: cappedAccuracyHeight)
                 }
             }
         }

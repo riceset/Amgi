@@ -73,9 +73,9 @@ public struct ReviewsChart: View {
         AmgiCard(
             background: .surface,
             cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
+            contentInsets: EdgeInsets(top: 22, leading: 20, bottom: 22, trailing: 20)
         ) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 22) {
                 Text("Reviews").amgiFont(.bodyEmphasis)
 
                 if entries.isEmpty {
@@ -90,6 +90,7 @@ public struct ReviewsChart: View {
                         .accessibilityLabel("\(entry.type), \(ChartSpeech.day(entry.day))")
                         .accessibilityValue(ChartSpeech.count(entry.count, "review"))
                     }
+                    .chartLegend(.hidden)
                     .chartForegroundStyleScale([
                         "Learn": palette.cardStateNew,
                         "Relearn": palette.cardStateRelearn,
@@ -104,8 +105,22 @@ public struct ReviewsChart: View {
                         }
                     }
                     .frame(height: 180)
+                    let series = Dictionary(grouping: entries, by: \.typeIndex)
+                    if series.count > 1 {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 94), alignment: .leading)], spacing: 10) {
+                            ForEach(series.keys.sorted(), id: \.self) { key in
+                                if let item = series[key]?.first {
+                                    HStack(spacing: 6) {
+                                        Circle().fill(item.color).frame(width: 8, height: 8)
+                                        Text(item.type).amgiFont(.caption)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
+                Divider()
                 HStack(spacing: 16) {
                     footerItem("Total", value: "\(totalReviews(entries))")
                     footerItem("Avg/day", value: String(format: "%.1f", avgPerDay(entries)))

@@ -39,9 +39,9 @@ public struct CardCountsChart: View {
         AmgiCard(
             background: .surface,
             cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
+            contentInsets: EdgeInsets(top: 22, leading: 20, bottom: 22, trailing: 20)
         ) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 22) {
                 HStack {
                     Text("Card Counts").amgiFont(.bodyEmphasis)
                         .frame(maxWidth: .infinity, alignment: .leading)

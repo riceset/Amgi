@@ -11,8 +11,7 @@ import UI
 public import AnkiKit
 
 /// Optimized heatmap with incremental loading.
-/// - Initially loads 6 months of data.
-/// - Loads more when scrolling to edges.
+/// Shows a fixed range so scrolling does not change the totals.
 /// - Configurable via the date range menu.
 public struct HeatmapChartOptimized: View {
     let reviews: ReviewCountsAndTimes
@@ -24,15 +23,12 @@ public struct HeatmapChartOptimized: View {
 
     @Environment(\.palette) private var palette
     @State private var loadingManager: HeatmapLoadingManager?
-    @State private var shouldShowLoadingIndicator = false
-    @State private var scrollPosition: CGFloat = 0
-    @State private var selectedDateRange: Int = 180
+    @State private var selectedDateRange: Int = 90
 
     @State private var visibleData: [Int: Int] = [:]
     @State private var maxCount: Int = 1
     @State private var totalReviews: Int = 0
     @State private var weeksToShow: Int = 26
-    @State private var isExpanding = false
     @State private var gridCache = HeatmapGridCache()
 
     var compactHeight: CGFloat? = nil
@@ -42,7 +38,7 @@ public struct HeatmapChartOptimized: View {
     }
 
     private var cellSpacing: CGFloat {
-        isCompact ? 1.25 : 2
+        isCompact ? 1.25 : 4
     }
 
     private var weekdayLabelWidth: CGFloat {
@@ -50,7 +46,7 @@ public struct HeatmapChartOptimized: View {
     }
 
     private var cellSize: CGFloat {
-        guard let compactHeight else { return 12 }
+        guard let compactHeight else { return 15 }
         let reservedHeight: CGFloat = 92
         let availableGridHeight = max(56, compactHeight - reservedHeight)
         let computed = (availableGridHeight - (cellSpacing * 6)) / 7
@@ -87,7 +83,7 @@ public struct HeatmapChartOptimized: View {
         AmgiCard(
             background: .surface,
             cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
+            contentInsets: EdgeInsets(top: 20, leading: 20, bottom: 20, trailing: 20)
         ) {
             heatmapContent()
         }
@@ -100,15 +96,13 @@ public struct HeatmapChartOptimized: View {
 
 private extension HeatmapChartOptimized {
     func heatmapContent() -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
+        VStack(alignment: .leading, spacing: isCompact ? 8 : 20) {
+            HStack {
                 Text("Heatmap")
                     .amgiFont(.sectionHeading)
                     .foregroundStyle(palette.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                // Range picker and streak stack instead of sharing the title's
-                // row — on narrow widths all three together truncate the title.
                 VStack(alignment: .trailing, spacing: AmgiSpacing.xxs) {
                     #if !os(watchOS)
                     if !isCompact {
@@ -121,14 +115,14 @@ private extension HeatmapChartOptimized {
                                 }
                             }
                         } label: {
-                            Label(dateRangeLabel(selectedDateRange), systemImage: "line.horizontal.3.decrease.circle")
+                            Text(dateRangeLabel(selectedDateRange))
                                 .amgiFont(.caption)
                                 .foregroundStyle(palette.accent)
                         }
                     }
                     #endif
 
-                    if currentStreak > 0 {
+                    if isCompact && currentStreak > 0 {
                         Label("\(currentStreak)-day streak", systemImage: "flame.fill")
                             .amgiFont(.micro)
                             .foregroundStyle(palette.warning)
@@ -141,34 +135,39 @@ private extension HeatmapChartOptimized {
                     .foregroundStyle(palette.textSecondary)
                     .frame(maxWidth: .infinity, minHeight: isCompact ? 72 : 100)
             } else {
-                if !isCompact {
-                    HStack(spacing: 16) {
-                        summaryItem(value: "\(totalReviews)", label: "Total")
-                        summaryItem(value: "\(reviewsThisMonth)", label: "This month")
-                        summaryItem(value: "\(reviewsThisWeek)", label: "This week")
-                        summaryItem(value: "\(visibleData[0] ?? 0)", label: "Today")
+                HStack(alignment: .bottom, spacing: 0) {
+                    VStack(spacing: cellSpacing) {
+                        ForEach(0..<7, id: \.self) { day in
+                            Text(weekdayLabel(day))
+                                .font(.system(size: isCompact ? 8 : 11))
+                                .foregroundStyle(palette.textSecondary)
+                                .frame(width: weekdayLabelWidth, height: cellSize)
+                        }
                     }
-                }
-
-                ScrollViewReader { scrollProxy in
-                    ScrollView(.horizontal, showsIndicators: !isCompact) {
-                        VStack(alignment: .leading, spacing: 0) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: isCompact ? 0 : 8) {
                             monthHeaderView()
                             gridView()
                         }
-                        .id("heatmapContent")
+                        .padding(.trailing, 10)
                     }
+                    .frame(maxWidth: CGFloat(weeksToShow) * (cellSize + cellSpacing) + 10)
                     .defaultScrollAnchor(.trailing)
-                    .onScrollGeometryChange(
-                        for: CGFloat.self,
-                        of: { geometry in geometry.contentOffset.x },
-                        action: { _, newValue in
-                            handleScroll(offset: newValue)
-                        }
-                    )
+                    .id(weeksToShow)
                 }
+                .frame(maxWidth: .infinity)
 
                 legendView()
+                if !isCompact {
+                    DisclosureGroup("Review totals") {
+                        VStack(spacing: 12) {
+                            LabeledContent("Selected period", value: String(totalReviews))
+                            LabeledContent("This month", value: String(reviewsThisMonth))
+                            LabeledContent("This week", value: String(reviewsThisWeek))
+                            LabeledContent("Today", value: String(visibleData[0] ?? 0))
+                        }.padding(.top, 12)
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -180,11 +179,10 @@ private extension HeatmapChartOptimized {
 private extension HeatmapChartOptimized {
     func monthHeaderView() -> some View {
         HStack(spacing: 0) {
-            Spacer().frame(width: weekdayLabelWidth)
             ForEach(grid.weeks) { week in
                 if let label = week.monthLabel {
                     Text(label)
-                        .font(.system(size: 9))
+                        .font(.system(size: isCompact ? 9 : 12))
                         .foregroundStyle(palette.textSecondary)
                         .fixedSize()
                         .frame(width: cellSize + cellSpacing, alignment: .leading)
@@ -197,32 +195,21 @@ private extension HeatmapChartOptimized {
     }
 
     func gridView() -> some View {
-        HStack(alignment: .top, spacing: 0) {
-            VStack(spacing: cellSpacing) {
-                ForEach(0..<7, id: \.self) { day in
-                    Text(weekdayLabel(day))
-                        .font(.system(size: 8))
-                        .foregroundStyle(palette.textSecondary)
-                        .frame(width: weekdayLabelWidth, height: cellSize)
-                }
-            }
-
-            HStack(spacing: cellSpacing) {
-                ForEach(grid.weeks) { week in
-                    VStack(spacing: cellSpacing) {
-                        ForEach(week.days) { day in
-                            RoundedRectangle(cornerRadius: 2)
-                                .fill(
-                                    day.isFuture
-                                        ? Color.clear
-                                        : HeatmapColorRamp.color(
-                                            count: day.count,
-                                            maxCount: maxCount,
-                                            palette: palette
-                                        )
-                                )
-                                .frame(width: cellSize, height: cellSize)
-                        }
+        HStack(spacing: cellSpacing) {
+            ForEach(grid.weeks) { week in
+                VStack(spacing: cellSpacing) {
+                    ForEach(week.days) { day in
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(
+                                day.isFuture || day.offset <= -selectedDateRange
+                                    ? Color.clear
+                                    : HeatmapColorRamp.color(
+                                        count: day.count,
+                                        maxCount: maxCount,
+                                        palette: palette
+                                    )
+                            )
+                            .frame(width: cellSize, height: cellSize)
                     }
                 }
             }
@@ -248,29 +235,14 @@ private extension HeatmapChartOptimized {
             }
             Text("More").amgiFont(.micro).foregroundStyle(palette.textSecondary)
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
+        .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityHidden(true)
     }
 
     // MARK: - Helpers
 
-    func summaryItem(value: String, label: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .amgiFont(.bodyEmphasis)
-                .monospacedDigit()
-            Text(label)
-                .amgiFont(.micro)
-                .foregroundStyle(palette.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(value)
-    }
-
     func weekdayLabel(_ index: Int) -> String {
-        switch index {
+        switch (index + Calendar.current.firstWeekday - 1) % 7 {
         case 1: "M"
         case 3: "W"
         case 5: "F"
@@ -297,7 +269,7 @@ private extension HeatmapChartOptimized {
         var nextVisible = [Int: Int](minimumCapacity: snapshot.count)
         var nextTotal = 0
         var nextMax = 1
-        for (offset, review) in snapshot {
+        for (offset, review) in snapshot where offset > -selectedDateRange {
             nextVisible[offset] = review.total
             nextTotal += review.total
             nextMax = Swift.max(nextMax, review.total)
@@ -305,18 +277,17 @@ private extension HeatmapChartOptimized {
         visibleData = nextVisible
         totalReviews = nextTotal
         maxCount = nextMax
-        weeksToShow = Self.weekCount(for: nextVisible)
-    }
-
-    static func weekCount(for data: [Int: Int]) -> Int {
-        guard let minOffset = data.keys.min() else { return 26 }
-        return max((Swift.abs(minOffset) + 7) / 7 + 1, 26)
+        let calendar = Calendar.current
+        let weekday = calendar.component(.weekday, from: Date())
+        let elapsed = (weekday - calendar.firstWeekday + 7) % 7
+        let futureCells = 6 - elapsed
+        weeksToShow = (selectedDateRange + futureCells + 6) / 7
     }
 
     // MARK: - State Management
 
     func initializeLoadingManager() async {
-        let manager = HeatmapLoadingManager()
+        let manager = HeatmapLoadingManager(defaultVisibleDays: selectedDateRange)
         await manager.loadAllData(reviews)
         self.loadingManager = manager
     }
@@ -328,19 +299,6 @@ private extension HeatmapChartOptimized {
         await refreshFromManager()
     }
 
-    func handleScroll(offset: CGFloat) {
-        let scrollThreshold: CGFloat = 100
-        let contentWidth = CGFloat(weeksToShow) * (cellSize + cellSpacing)
-        let isNearEnd = contentWidth - offset < scrollThreshold
-
-        guard isNearEnd, !isExpanding else { return }
-        isExpanding = true
-        Task {
-            await loadingManager?.expandDateRange()
-            await refreshFromManager()
-            isExpanding = false
-        }
-    }
 }
 
 // MARK: - Preview
