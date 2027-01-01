@@ -86,7 +86,7 @@ public struct RetrievabilityChart: View {
             HStack {
                 VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
                     Text("Retrievability")
-                        .amgiFont(.sectionHeading)
+                        .amgiFont(.bodyEmphasis)
                         .foregroundStyle(palette.textPrimary)
 
                     Text("Distribution of card recall probability")

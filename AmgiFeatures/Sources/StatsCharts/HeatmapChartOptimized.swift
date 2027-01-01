@@ -99,7 +99,7 @@ private extension HeatmapChartOptimized {
         VStack(alignment: .leading, spacing: isCompact ? 8 : 20) {
             HStack {
                 Text("Heatmap")
-                    .amgiFont(.sectionHeading)
+                    .amgiFont(.bodyEmphasis)
                     .foregroundStyle(palette.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
