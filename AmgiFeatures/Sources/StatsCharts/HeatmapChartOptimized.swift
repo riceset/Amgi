@@ -81,8 +81,8 @@ public struct HeatmapChartOptimized: View {
 
     public var body: some View {
         AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
+            background: .surfaceElevated,
+            cornerRadius: AmgiRadius.card,
             contentInsets: EdgeInsets(top: 20, leading: 20, bottom: 20, trailing: 20)
         ) {
             heatmapContent()

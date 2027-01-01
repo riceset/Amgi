@@ -23,17 +23,6 @@ public struct PeriodStatsCard: View {
 
     @Environment(\.palette) private var palette
 
-    private var periodTitle: String {
-        switch period {
-        case .day: return "Today"
-        case .week: return "Last 7 Days"
-        case .month: return "Last Month"
-        case .threeMonths: return "Last 3 Months"
-        case .year: return "Last Year"
-        case .all: return "All Time"
-        }
-    }
-
     private struct Aggregated {
         var total: Int = 0
         var timeMillis: UInt64 = 0
@@ -77,9 +66,9 @@ public struct PeriodStatsCard: View {
 
     public var body: some View {
         AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
+            background: .surfaceElevated,
+            cornerRadius: AmgiRadius.card,
+            contentInsets: EdgeInsets(top: 20, leading: 20, bottom: 6, trailing: 20)
         ) {
             statsContent
         }
@@ -88,49 +77,69 @@ public struct PeriodStatsCard: View {
     @ViewBuilder
     private var statsContent: some View {
         let agg = aggregated
-        VStack(alignment: .leading, spacing: 18) {
-            Text(periodTitle).amgiFont(.sectionHeading)
-            HStack(spacing: 16) {
-                statItem(title: "Reviewed", value: String(period == .day ? Int(today.answerCount) : agg.total))
-                statItem(title: "Study time", value: formatMillis(period == .day ? UInt64(today.answerMillis) : agg.timeMillis))
-            }
-        Divider()
-            VStack(spacing: 12) {
-                if period == .day {
-                    LabeledContent("Correct", value: todayAccuracy)
-                    LabeledContent("Mature accuracy", value: todayMatureAccuracy)
-                    statBadge("New", count: today.learnCount, color: palette.cardStateNew)
-                    statBadge("Relearn", count: today.relearnCount, color: palette.cardStateRelearn)
-                    statBadge("Review", count: today.reviewCount, color: palette.cardStateLearning)
-                    statBadge("Again", count: today.answerCount - today.correctCount, color: palette.danger)
-                } else {
-                    statBadge("New", count: agg.learn, color: palette.cardStateNew)
-                    statBadge("Relearn", count: agg.relearn, color: palette.cardStateRelearn)
-                    statBadge("Young", count: agg.young, color: palette.cardStateLearning)
-                    statBadge("Mature", count: agg.mature, color: palette.cardStateMature)
+        VStack(spacing: 0) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    metrics(agg)
                 }
+                VStack(alignment: .leading, spacing: 16) {
+                    metrics(agg)
+                }
+            }
+            .padding(.bottom, 20)
+            Divider()
+            if period == .day {
+                row("Correct", todayAccuracy, "checkmark.circle.fill", palette.positive)
+                row("Mature accuracy", todayMatureAccuracy, "target", palette.cardStateMature)
+                row("New", String(today.learnCount), "sparkles", palette.cardStateNew)
+                row("Relearn", String(today.relearnCount), "arrow.triangle.2.circlepath", palette.cardStateRelearn)
+                row("Review", String(today.reviewCount), "rectangle.stack.fill", palette.cardStateReview)
+                row("Again", String(today.answerCount - today.correctCount), "arrow.uturn.backward", palette.danger, last: true)
+            } else {
+                row("New", String(agg.learn), "sparkles", palette.cardStateNew)
+                row("Relearn", String(agg.relearn), "arrow.triangle.2.circlepath", palette.cardStateRelearn)
+                row("Young", String(agg.young), "leaf.fill", palette.cardStateLearning)
+                row("Mature", String(agg.mature), "tree.fill", palette.cardStateMature, last: true)
             }
         }
     }
 }
 
 private extension PeriodStatsCard {
+    @ViewBuilder
+    private func metrics(_ agg: Aggregated) -> some View {
+        statItem(title: "Reviewed", value: String(period == .day ? Int(today.answerCount) : agg.total))
+        statItem(title: "Study time", value: formatMillis(period == .day ? UInt64(today.answerMillis) : agg.timeMillis))
+    }
+
     func statItem(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(value).amgiFont(.displayHero).minimumScaleFactor(0.7)
-            Text(title).amgiFont(.body).foregroundStyle(palette.textSecondary)
+            Text(title).font(.subheadline).foregroundStyle(palette.textSecondary)
+            Text(value).font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
-    func statBadge(_ title: String, count: Int, color: Color) -> some View {
-        LabeledContent(title) {
-            Text("\(count)").amgiFont(.bodyEmphasis).foregroundStyle(color)
+    func row(_ title: String, _ value: String, _ icon: String, _ color: Color, last: Bool = false) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.body.weight(.medium))
+                .foregroundStyle(color)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            Text(title).foregroundStyle(palette.textPrimary)
+            Spacer(minLength: 8)
+            Text(value).monospacedDigit().foregroundStyle(palette.textSecondary)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue("\(count)")
+        .font(.body)
+        .padding(.vertical, 10)
+        .frame(minHeight: 46)
+        .overlay(alignment: .bottom) {
+            if !last { Divider().padding(.leading, 36) }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     func formatMillis(_ ms: UInt64) -> String {

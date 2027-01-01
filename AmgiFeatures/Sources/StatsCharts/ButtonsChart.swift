@@ -68,8 +68,8 @@ public struct ButtonsChart: View {
     public var body: some View {
         let entries = self.entries
         AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
+            background: .surfaceElevated,
+            cornerRadius: AmgiRadius.card,
             contentInsets: EdgeInsets(top: 22, leading: 20, bottom: 22, trailing: 20)
         ) {
             VStack(alignment: .leading, spacing: 22) {

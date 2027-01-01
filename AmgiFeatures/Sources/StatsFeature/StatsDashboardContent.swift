@@ -60,7 +60,8 @@ struct StatsDashboardContent: View {
                 }
             }
             .frame(maxWidth: 740)
-            .padding(20)
+            .padding(.horizontal, AmgiSpacing.lg)
+            .padding(.top, 22)
             .padding(.bottom, 48)
             .frame(maxWidth: .infinity)
         }
@@ -70,18 +71,18 @@ struct StatsDashboardContent: View {
 
     private var filters: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
+            HStack(spacing: 0) {
                 deckMenu
-                Spacer(minLength: 0)
+                Divider().frame(height: 22)
                 periodMenu
             }
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
                 deckMenu
+                Divider().padding(.leading, 48)
                 periodMenu
             }
         }
-        .padding(.bottom, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surfaceElevated, in: RoundedRectangle(cornerRadius: AmgiRadius.card, style: .continuous))
     }
 
     private var deckMenu: some View {
@@ -98,8 +99,8 @@ struct StatsDashboardContent: View {
                 }
             }
         } label: {
-            filterCapsule(
-                icon: "rectangle.stack",
+            filterLabel(
+                icon: "rectangle.stack.fill", tint: palette.accent,
                 label: selectedDeck?.name ?? "Collection"
             )
         }
@@ -116,8 +117,8 @@ struct StatsDashboardContent: View {
                 }
             }
         } label: {
-            filterCapsule(
-                icon: "calendar",
+            filterLabel(
+                icon: "calendar", tint: palette.cardStateRelearn,
                 label: period.rawValue
             )
         }
@@ -125,15 +126,16 @@ struct StatsDashboardContent: View {
         .accessibilityValue(period.rawValue)
     }
 
-    private func filterCapsule(icon: String, label: String) -> some View {
+    private func filterLabel(icon: String, tint: Color, label: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon)
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
+                .font(.body)
+                .foregroundStyle(tint)
                 .accessibilityHidden(true)
             Text(label)
                 .fontWeight(.medium)
                 .lineLimit(1)
+            Spacer(minLength: 0)
             Image(systemName: "chevron.down")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(palette.textSecondary)
@@ -141,8 +143,8 @@ struct StatsDashboardContent: View {
         }
         .font(.subheadline)
         .padding(.horizontal, 16)
-        .frame(minHeight: 44)
-        .background(palette.surfaceElevated, in: Capsule())
+        .frame(maxWidth: .infinity, minHeight: 54)
+        .contentShape(Rectangle())
         .foregroundStyle(palette.textPrimary)
     }
 

@@ -23,7 +23,7 @@ public struct StreakCard: View {
     public var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "flame.fill").foregroundStyle(palette.warning)
-            Text("\(streakLabel) streak").amgiFont(.bodyEmphasis)
+            Text(streakLabel).amgiFont(.bodyEmphasis)
             Spacer(minLength: 0)
             if let comparisonLabel {
                 Text(comparisonLabel).amgiFont(.caption)
@@ -39,8 +39,8 @@ public struct StreakCard: View {
     private var streakLabel: String {
         switch streak {
         case 0: "No streak"
-        case 1: "1 day"
-        default: "\(streak) days"
+        case 1: "1 day streak"
+        default: "\(streak) day streak"
         }
     }
 
