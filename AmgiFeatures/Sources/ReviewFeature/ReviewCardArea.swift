@@ -98,7 +98,7 @@ struct ReviewCardArea: View {
             swipeSurface
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
-                .ignoresSafeArea(.container, edges: .bottom)
+                .ignoresSafeArea(.container, edges: .vertical)
 
             #endif
 

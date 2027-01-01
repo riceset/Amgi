@@ -208,7 +208,7 @@ private struct CardChromeToolbar: ViewModifier {
                 for: .navigationBar
             )
             .toolbarBackground(
-                enabled ? .visible : .automatic,
+                session.currentCardId != nil ? .hidden : .automatic,
                 for: .navigationBar
             )
             .toolbarColorScheme(

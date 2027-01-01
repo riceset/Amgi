@@ -357,11 +357,7 @@ struct BrowseContent: View {
         } else if model.notes.isEmpty && !model.isLoading {
             ContentUnavailableView.search(text: model.searchText)
         } else {
-            if #available(iOS 26, macOS 26, *) {
-                noteList.scrollEdgeEffectStyle(.hard, for: .top)
-            } else {
-                noteList
-            }
+            noteList
         }
     }
 
