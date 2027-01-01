@@ -27,12 +27,10 @@ struct ReviewCardArea: View {
     let session: ReviewSession
     let openLinksExternally: Bool
     let cardContentAlignment: String
-    let tapLookup: Bool
     let showNextReviewTime: Bool
     let lookupHighlight: LookupHighlight
     let shortcutsEnabled: Bool
     @Binding var swipePreview: SwipePreview?
-    @Binding var lookupQuery: String?
 
     @Environment(\.palette) private var palette
     @Shared(.appStorage(ReaderPreferences.Keys.dictionaryScanLength))
@@ -271,7 +269,7 @@ struct ReviewCardArea: View {
             replayRequestID: session.replayRequestID,
             stopAudioRequestID: session.stopAudioRequestID,
             openLinksExternally: openLinksExternally,
-            lookupPopupEnabled: tapLookup && !session.requiresTypedAnswerInput,
+            lookupPopupEnabled: false,
             dictionaryScanLength: dictionaryScanLength,
             lookupHighlight: lookupHighlight,
             contentAlignment: CardWebViewContentAlignment(rawValue: cardContentAlignment) ?? .top,
@@ -280,11 +278,7 @@ struct ReviewCardArea: View {
             onCardBackgroundColorChange: { color, isDark in
                 session.updateCardChrome(color: color, isDark: isDark)
             },
-            // No tap-lookup while the typed-answer input is up — the
-            // dictionary would hand over the answer to be typed.
-            onLookupRequested: tapLookup && !session.requiresTypedAnswerInput ? { text, _, _ in
-                if let text, !text.isEmpty { lookupQuery = text }
-            } : nil,
+            onLookupRequested: nil,
             onShowAnswerRequested: { session.revealAnswer() }
         )
     }

@@ -35,7 +35,6 @@ package struct StatsDashboardView: View {
             onSelectDeck: { selectedDeck = $0 },
             onSelectPeriod: { period = $0 },
             onRetry: { Task { await reloadStats() } },
-            streak: model.streak,
             isRefreshing: model.isRefreshing
         )
         .scrollContentBackground(.hidden)
@@ -43,10 +42,8 @@ package struct StatsDashboardView: View {
         .compactTabTitle("Statistics")
         .task(id: refreshID) { await model.loadDecks() }
         .task(id: query) { await reloadStats() }
-        .task(id: streakQuery) { await model.loadStreak(search: search) }
         .refreshable {
             await reloadStats()
-            await model.loadStreak(search: search)
         }
     }
 }
@@ -57,11 +54,6 @@ private struct StatsQuery: Equatable {
     let deckName: String?
 }
 
-private struct StreakQuery: Equatable {
-    let refreshID: UUID?
-    let deckName: String?
-}
-
 private extension StatsDashboardView {
     var query: StatsQuery {
         StatsQuery(
@@ -69,10 +61,6 @@ private extension StatsDashboardView {
             periodDays: period.days,
             deckName: selectedDeck?.name
         )
-    }
-
-    var streakQuery: StreakQuery {
-        StreakQuery(refreshID: refreshID, deckName: selectedDeck?.name)
     }
 
     var search: String {

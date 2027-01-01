@@ -59,18 +59,6 @@ public struct HeatmapChartOptimized: View {
         DayStreak.count(totals: visibleData, window: max(1, selectedDateRange))
     }
 
-    private var reviewsThisWeek: Int {
-        let today = Calendar.current.startOfDay(for: Date())
-        let weekday = Calendar.current.component(.weekday, from: today)
-        let daysFromMonday = (weekday + 5) % 7
-        return (0...daysFromMonday).reduce(0) { $0 + (visibleData[-$1] ?? 0) }
-    }
-
-    private var reviewsThisMonth: Int {
-        let day = Calendar.current.component(.day, from: Date())
-        return (0..<day).reduce(0) { $0 + (visibleData[-$1] ?? 0) }
-    }
-
     // MARK: - Grid Data
 
     private var grid: HeatmapGrid {
@@ -158,16 +146,6 @@ private extension HeatmapChartOptimized {
                 .frame(maxWidth: .infinity)
 
                 legendView()
-                if !isCompact {
-                    DisclosureGroup("Review totals") {
-                        VStack(spacing: 12) {
-                            LabeledContent("Selected period", value: String(totalReviews))
-                            LabeledContent("This month", value: String(reviewsThisMonth))
-                            LabeledContent("This week", value: String(reviewsThisWeek))
-                            LabeledContent("Today", value: String(visibleData[0] ?? 0))
-                        }.padding(.top, 12)
-                    }
-                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -67,7 +67,7 @@ public struct HourlyChart: View {
                 Text("Hourly Breakdown").amgiFont(.bodyEmphasis)
 
                 if entries.allSatisfy({ $0.total == 0 }) {
-                    Text("No review data").foregroundStyle(palette.textSecondary).frame(height: chartsHeight)
+                    Text("No review data").foregroundStyle(palette.textSecondary).frame(maxWidth: .infinity, minHeight: 64)
                 } else {
                     Picker("Hourly metric", selection: $accuracy) {
                         Text("Reviews").tag(false)

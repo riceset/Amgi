@@ -103,7 +103,7 @@ public struct RetrievabilityChart: View {
                 Text("No retrievability data yet")
                     .amgiFont(.body)
                     .foregroundStyle(palette.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 180)
+                    .frame(maxWidth: .infinity, minHeight: 64)
             } else {
                 retrievabilityChart
             }

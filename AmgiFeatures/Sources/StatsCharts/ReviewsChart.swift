@@ -79,7 +79,7 @@ public struct ReviewsChart: View {
                 Text("Reviews").amgiFont(.bodyEmphasis)
 
                 if entries.isEmpty {
-                    Text("No review data").foregroundStyle(palette.textSecondary).frame(height: 180)
+                    Text("No review data").foregroundStyle(palette.textSecondary).frame(maxWidth: .infinity, minHeight: 64)
                 } else {
                     Chart(entries) { entry in
                         BarMark(

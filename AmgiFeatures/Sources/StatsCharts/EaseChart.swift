@@ -47,7 +47,7 @@ public struct EaseChart: View {
                 }
 
                 if chartData.isEmpty {
-                    Text("No ease data").foregroundStyle(palette.textSecondary).frame(height: 180)
+                    Text("No ease data").foregroundStyle(palette.textSecondary).frame(maxWidth: .infinity, minHeight: 64)
                 } else {
                     Chart(chartData, id: \.ease) { item in
                         BarMark(

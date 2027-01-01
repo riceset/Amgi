@@ -50,7 +50,7 @@ public struct AddedChart: View {
                 Text("Cards Added").amgiFont(.bodyEmphasis)
 
                 if filteredData.isEmpty {
-                    Text("No cards added").foregroundStyle(palette.textSecondary).frame(height: 180)
+                    Text("No cards added").foregroundStyle(palette.textSecondary).frame(maxWidth: .infinity, minHeight: 64)
                 } else {
                     Chart(filteredData, id: \.day) { item in
                         BarMark(

@@ -64,7 +64,7 @@ public struct FutureDueChart: View {
                 Text("Future Due").amgiFont(.bodyEmphasis)
 
                 if filteredData.isEmpty {
-                    Text("No cards due").foregroundStyle(palette.textSecondary).frame(height: cappedChartHeight)
+                    Text("No cards due").foregroundStyle(palette.textSecondary).frame(maxWidth: .infinity, minHeight: 64)
                 } else {
                     Chart(filteredData, id: \.day) { item in
                         BarMark(

@@ -60,7 +60,7 @@ public struct IntervalsChart: View {
                 Text("Review Intervals").amgiFont(.bodyEmphasis)
 
                 if buckets.isEmpty {
-                    Text("No interval data").foregroundStyle(palette.textSecondary).frame(height: 180)
+                    Text("No interval data").foregroundStyle(palette.textSecondary).frame(maxWidth: .infinity, minHeight: 64)
                 } else {
                     Chart(buckets) { bucket in
                         BarMark(

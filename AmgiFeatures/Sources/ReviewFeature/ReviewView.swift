@@ -45,9 +45,6 @@ package struct ReviewView: View {
     @Shared(.appStorage(ReviewPreferences.Keys.showNextReviewTime))
     private var showNextReviewTime: Bool = true
 
-    @Shared(.appStorage(ReaderPreferences.Keys.tapLookup))
-    private var tapLookup: Bool = false
-
     @Shared(.appStorage(ReviewPreferences.Keys.playAudioInSilentMode))
     private var playAudioInSilentMode: Bool = false
 
@@ -69,7 +66,6 @@ package struct ReviewView: View {
             autoMatchCardBackground: autoMatchCardBackground,
             openLinksExternally: openLinksExternally,
             cardContentAlignment: cardContentAlignment,
-            tapLookup: tapLookup,
             showNextReviewTime: showNextReviewTime,
             destination: $destination,
             onDismiss: onDismiss

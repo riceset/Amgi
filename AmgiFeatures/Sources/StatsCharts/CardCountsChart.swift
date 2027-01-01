@@ -49,7 +49,7 @@ public struct CardCountsChart: View {
                 }
 
                 if chartData.isEmpty {
-                    Text("No cards").foregroundStyle(palette.textSecondary).frame(height: 180)
+                    Text("No cards").foregroundStyle(palette.textSecondary).frame(maxWidth: .infinity, minHeight: 64)
                 } else {
                     Chart(chartData, id: \.name) { item in
                         SectorMark(

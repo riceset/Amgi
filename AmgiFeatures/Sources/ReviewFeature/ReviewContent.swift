@@ -32,7 +32,6 @@ struct ReviewContent: View {
     let autoMatchCardBackground: Bool
     let openLinksExternally: Bool
     let cardContentAlignment: String
-    let tapLookup: Bool
     let showNextReviewTime: Bool
     @Binding var destination: ReviewDestination?
     let onDismiss: () -> Void
@@ -66,12 +65,10 @@ struct ReviewContent: View {
                         session: session,
                         openLinksExternally: openLinksExternally,
                         cardContentAlignment: cardContentAlignment,
-                        tapLookup: tapLookup,
                         showNextReviewTime: showNextReviewTime,
                         lookupHighlight: lookupHighlight,
                         shortcutsEnabled: keyboardActive,
-                        swipePreview: $swipePreview,
-                        lookupQuery: $destination.lookupText
+                        swipePreview: $swipePreview
                     )
                 }
             }
@@ -624,7 +621,6 @@ private struct ReviewConfetti: View {
         autoMatchCardBackground: false,
         openLinksExternally: true,
         cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
-        tapLookup: true,
         showNextReviewTime: true,
         destination: .constant(nil),
         onDismiss: {}
@@ -638,7 +634,6 @@ private struct ReviewConfetti: View {
         autoMatchCardBackground: false,
         openLinksExternally: true,
         cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
-        tapLookup: true,
         showNextReviewTime: true,
         destination: .constant(nil),
         onDismiss: {}
@@ -652,7 +647,6 @@ private struct ReviewConfetti: View {
         autoMatchCardBackground: false,
         openLinksExternally: true,
         cardContentAlignment: CardWebViewContentAlignment.center.rawValue,
-        tapLookup: true,
         showNextReviewTime: true,
         destination: .constant(nil),
         onDismiss: {}

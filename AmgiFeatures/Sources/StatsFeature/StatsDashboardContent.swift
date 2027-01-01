@@ -27,17 +27,12 @@ struct StatsDashboardContent: View {
     let onSelectDeck: (DeckInfo?) -> Void
     let onSelectPeriod: (StatsPeriod) -> Void
     let onRetry: () -> Void
-    let streak: StreakSummary?
     let isRefreshing: Bool
 
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 24) {
                 filters
-
-                if let streak {
-                    StreakCard(streak: streak.days, comparison: streak.comparison)
-                }
 
                 switch state {
                 case .loading:
@@ -164,7 +159,7 @@ struct StatsDashboardContent: View {
     StatsDashboardContent(
         state: .loaded(.sample), period: .month, selectedDeck: nil,
         topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
-        streak: StreakSummary(days: 36, comparison: 4), isRefreshing: false
+        isRefreshing: false
     )
 }
 
@@ -172,7 +167,7 @@ struct StatsDashboardContent: View {
     StatsDashboardContent(
         state: .loaded(.sample), period: .year, selectedDeck: nil,
         topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
-        streak: StreakSummary(days: 3, comparison: -7), isRefreshing: true
+        isRefreshing: true
     )
 }
 
@@ -180,7 +175,7 @@ struct StatsDashboardContent: View {
     StatsDashboardContent(
         state: .loading, period: .month, selectedDeck: nil,
         topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
-        streak: nil, isRefreshing: false
+        isRefreshing: false
     )
 }
 
@@ -188,7 +183,7 @@ struct StatsDashboardContent: View {
     StatsDashboardContent(
         state: .failed("The collection is locked."), period: .month,
         selectedDeck: nil, topLevelDecks: [], onSelectDeck: { _ in }, onSelectPeriod: { _ in }, onRetry: {},
-        streak: nil, isRefreshing: false
+        isRefreshing: false
     )
 }
 #endif
