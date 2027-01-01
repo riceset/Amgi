@@ -97,13 +97,11 @@ package struct DeckListView: View {
             }
         }
         ToolbarItem(placement: .primaryAction) {
-            Button("New Deck", systemImage: "plus") {
-                showCreateSheet = true
-            }
-            .keyboardShortcut("n", modifiers: .command)
-        }
-        ToolbarItem(placement: .primaryAction) {
             Menu {
+                Button("New Deck", systemImage: "plus") {
+                    showCreateSheet = true
+                }
+                .keyboardShortcut("n", modifiers: .command)
                 Button(action: onImport) {
                     Label("Import Deck…", systemImage: "square.and.arrow.down")
                 }

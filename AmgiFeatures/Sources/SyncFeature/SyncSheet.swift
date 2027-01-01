@@ -82,7 +82,6 @@ struct SyncSheet: View {
             lastSyncedLabel: lastSyncedLabel,
             footerError: footerError,
             onDone: { isPresented = false },
-            onChangeServer: { showServerSetup = true },
             onLogout: { logout() },
             onSetUpServer: { showServerSetup = true },
             onRetryFooter: { Task { await coordinator.startSync() } },

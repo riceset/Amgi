@@ -32,7 +32,6 @@ struct SyncSheetContent: View {
     let lastSyncedLabel: String
     let footerError: String?
     let onDone: () -> Void
-    let onChangeServer: () -> Void
     let onLogout: () -> Void
     let onSetUpServer: () -> Void
     let onRetryFooter: () -> Void
@@ -125,7 +124,6 @@ struct SyncSheetContent: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Menu {
-                        Button("Change Server") { onChangeServer() }
                         Button("Logout", role: .destructive) { onLogout() }
                     } label: {
                         Image(systemName: "ellipsis.circle")
@@ -140,7 +138,7 @@ struct SyncSheetContent: View {
                         .amgiFont(.caption)
                         .foregroundStyle(palette.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Set Up Server") { onSetUpServer() }
+                    Button("Set Up AnkiWeb") { onSetUpServer() }
                         .amgiFont(.caption)
                 }
                 .padding(.horizontal)
@@ -190,13 +188,13 @@ struct SyncSheetContent: View {
             Image(systemName: "server.rack")
                 .font(.system(size: 48))
                 .foregroundStyle(palette.textSecondary)
-            Text("No Server Configured")
+            Text("Sync is off")
                 .amgiFont(.sectionHeading)
-            Text("Set up a sync server to keep your collection in sync across devices.")
+            Text("Use AnkiWeb to sync across devices.")
                 .amgiFont(.caption)
                 .foregroundStyle(palette.textSecondary)
                 .multilineTextAlignment(.center)
-            Button("Set Up Server") { onSetUpServer() }
+            Button("Set Up AnkiWeb") { onSetUpServer() }
                 .buttonStyle(.borderedProminent)
         }
     }

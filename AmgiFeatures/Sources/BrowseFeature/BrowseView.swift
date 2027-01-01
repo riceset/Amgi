@@ -364,9 +364,11 @@ struct BrowseContent: View {
     // MARK: - Note List
 
     private var noteList: some View {
-        List {
-            ForEach(model.sortedNotes, id: \.id) { note in
+        let notes = model.sortedNotes
+        return List {
+            ForEach(notes, id: \.id) { note in
                 noteRow(note)
+                    .listRowSeparator(note.id == notes.first?.id ? .hidden : .automatic, edges: .top)
                     .listRowBackground(palette.background)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) {

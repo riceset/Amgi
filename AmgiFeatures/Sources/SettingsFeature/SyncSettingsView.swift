@@ -34,7 +34,7 @@ struct SyncSettingsView: View {
         .navigationTitle("Sync Server")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showServerSetup) {
-            ServerSetupView {
+            ServerSetupSheet(isPresented: $showServerSetup) {
                 endpoint = KeychainHelper.loadEndpoint()
                 username = KeychainHelper.loadUsername()
                 isLoggedIn = KeychainHelper.loadHostKey() != nil
@@ -66,22 +66,14 @@ struct SyncSettingsView: View {
 
     @ViewBuilder
     private func configuredSections(endpoint: String) -> some View {
-        SettingsGroup {
-            AnkiMobileAttributionView()
-                .padding(.horizontal, AmgiSpacing.lg)
-                .padding(.vertical, AmgiSpacing.md)
-        }
-        .padding(.top, AmgiSpacing.lg)
-
-        SettingsSectionHeader(title: "Server")
-        SettingsGroup {
-            SettingsValueRow(
-                title: "URL",
-                value: endpoint,
-                systemImage: "link",
-                tone: .info,
-                truncation: .middle
-            )
+        if endpoint == SyncEndpoint.ankiWeb || endpoint == "https://sync.ankiweb.net" {
+            SettingsGroup {
+                AnkiMobileAttributionView()
+                    .padding(AmgiSpacing.lg)
+            }
+            .padding(.top, AmgiSpacing.lg)
+        } else {
+            SettingsFootnote("Current server: \(endpoint). Disable sync before setting up AnkiWeb.")
         }
 
         SettingsSectionHeader(title: "Account")
@@ -104,14 +96,6 @@ struct SyncSettingsView: View {
 
         SettingsSectionHeader(title: "Actions")
         SettingsGroup {
-            SettingsButtonRow(
-                title: "Change Server…",
-                systemImage: "arrow.triangle.2.circlepath",
-                tone: .info
-            ) {
-                showServerSetup = true
-            }
-            SettingsSeparator()
             SettingsButtonRow(
                 title: "Log Out…",
                 systemImage: "rectangle.portrait.and.arrow.right",
@@ -150,7 +134,7 @@ struct SyncSettingsView: View {
             )
             SettingsSeparator()
             SettingsButtonRow(
-                title: "Set Up Server…",
+                title: "Set Up AnkiWeb…",
                 systemImage: "arrow.triangle.2.circlepath",
                 tone: .accent
             ) {
@@ -158,7 +142,7 @@ struct SyncSettingsView: View {
             }
         }
         .padding(.top, AmgiSpacing.lg)
-        SettingsFootnote("Amgi works fully offline. Add a server only if you want to sync with AnkiWeb or a self-hosted instance.")
+        SettingsFootnote("Amgi works fully offline. Use AnkiWeb to sync across devices.")
     }
 }
 
@@ -173,86 +157,12 @@ private extension SyncSettingsView {
     func disableSync() {
         KeychainHelper.deleteHostKey()
         KeychainHelper.deleteUsername()
+        KeychainHelper.deleteCurrentEndpoint()
         KeychainHelper.deleteEndpoint()
         $syncMode.withLock { $0 = .local }
         endpoint = nil
         username = nil
         isLoggedIn = false
-    }
-}
-
-private struct ServerSetupView: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.palette) private var palette
-    @Shared(.syncMode) private var syncMode
-    @State private var url: String = KeychainHelper.loadEndpoint() ?? ""
-    @State private var endpointError: String?
-    let onSave: () -> Void
-
-    var body: some View {
-        NavigationStack {
-            SettingsPage {
-                SettingsSectionHeader(title: "Sync Server URL")
-                SettingsGroup {
-                    TextField(
-                        "Sync server URL",
-                        text: $url,
-                        // Explicit prompt: the default placeholder picks up
-                        // the tint and renders accent-blue inside the group.
-                        prompt: Text("https://sync.example.com")
-                            .foregroundStyle(palette.textTertiary)
-                    )
-                        .amgiFont(.body)
-                        .foregroundStyle(palette.textPrimary)
-                        .labelsHidden()
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .keyboardType(.URL)
-                        .padding(.horizontal, AmgiSpacing.lg)
-                        .padding(.vertical, AmgiSpacing.md)
-                        .frame(minHeight: 44)
-                }
-                SettingsFootnote(endpointError ?? "Enter the URL of your Anki-compatible sync server.")
-
-                SettingsGroup {
-                    SettingsButtonRow(
-                        title: "Save",
-                        systemImage: "checkmark",
-                        tone: .accent,
-                        action: save
-                    )
-                    .disabled(trimmed.isEmpty)
-                }
-                .padding(.top, AmgiSpacing.lg)
-            }
-            .navigationTitle("Sync Server")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-        }
-    }
-
-    private var trimmed: String {
-        url.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-}
-
-private extension ServerSetupView {
-    func save() {
-        do {
-            let normalized = try SyncEndpoint.normalized(trimmed)
-            try KeychainHelper.saveEndpoint(normalized)
-            endpointError = nil
-            $syncMode.withLock { $0 = .custom }
-            KeychainHelper.deleteHostKey()  // force re-auth on next sync
-            onSave()
-            dismiss()
-        } catch {
-            endpointError = error.localizedDescription
-        }
     }
 }
 

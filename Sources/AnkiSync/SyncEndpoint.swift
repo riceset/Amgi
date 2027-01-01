@@ -8,12 +8,16 @@
 import Darwin
 public import Foundation
 
-/// Normalization for the user-configured sync server URL.
-///
-/// Three screens let the user set this — onboarding, the sync sheet, and
-/// sync settings — and each carried its own copy of the scheme handling,
-/// so a fix to one never reached the other two.
 public enum SyncEndpoint: Sendable {
+    public static let ankiWeb = "https://sync.ankiweb.net/"
+
+    public static func configureAnkiWeb() throws {
+        try KeychainHelper.saveEndpoint(ankiWeb)
+        KeychainHelper.deleteHostKey()
+        KeychainHelper.deleteUsername()
+        KeychainHelper.deleteCurrentEndpoint()
+    }
+
     public enum ValidationError: LocalizedError, Sendable {
         case empty
         case insecureScheme

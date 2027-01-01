@@ -6,7 +6,7 @@
 //
 
 import UI
-import SwiftUI
+public import SwiftUI
 import Theme
 import AppCore
 import AnkiKit
@@ -17,41 +17,33 @@ import Sharing
 
 // MARK: - Server Setup Sheet
 
-struct ServerSetupSheet: View {
+public struct ServerSetupSheet: View {
     @Binding var isPresented: Bool
     let onComplete: () -> Void
 
     @Shared(.syncMode) private var syncMode
 
-    @State private var serverURL: String = KeychainHelper.loadEndpoint() ?? ""
     @State private var endpointError: String?
 
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField("Server URL", text: $serverURL)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                        .keyboardType(.URL)
-                    if let endpointError {
-                        Text(endpointError)
-                            .amgiStatusText(.danger, font: .caption)
-                    }
-                } header: {
-                    Text("Sync Server")
-                } footer: {
-                    Text("Enter the URL of your Anki sync server (e.g. https://sync.example.com).")
-                }
+    public init(isPresented: Binding<Bool>, onComplete: @escaping () -> Void) {
+        _isPresented = isPresented
+        self.onComplete = onComplete
+    }
 
-                Section {
-                    Button("Save") {
-                        save()
-                    }
-                    .disabled(serverURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    public var body: some View {
+        NavigationStack {
+            VStack(spacing: AmgiSpacing.lg) {
+                AnkiMobileAttributionView()
+                if let endpointError {
+                    Text(endpointError)
+                        .amgiStatusText(.danger, font: .caption)
                 }
+                Button("Use AnkiWeb") { save() }
+                    .buttonStyle(AmgiPrimaryButtonStyle())
+                Spacer()
             }
-            .navigationTitle("Server Setup")
+            .padding()
+            .navigationTitle("AnkiWeb")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -66,13 +58,9 @@ struct ServerSetupSheet: View {
 extension ServerSetupSheet {
     func save() {
         do {
-            let url = try SyncEndpoint.normalized(serverURL)
-            try KeychainHelper.saveEndpoint(url)
+            try SyncEndpoint.configureAnkiWeb()
             endpointError = nil
             $syncMode.withLock { $0 = .custom }
-            // Clear existing auth since server changed
-            KeychainHelper.deleteHostKey()
-            KeychainHelper.deleteCurrentEndpoint()
             isPresented = false
             onComplete()
         } catch {
@@ -95,7 +83,6 @@ extension ServerSetupSheet {
         lastSyncedLabel: "Last synced 2 minutes ago",
         footerError: nil,
         onDone: {},
-        onChangeServer: {},
         onLogout: {},
         onSetUpServer: {},
         onRetryFooter: {},
@@ -116,7 +103,6 @@ extension ServerSetupSheet {
         lastSyncedLabel: "Never synced",
         footerError: nil,
         onDone: {},
-        onChangeServer: {},
         onLogout: {},
         onSetUpServer: {},
         onRetryFooter: {},
@@ -137,7 +123,6 @@ extension ServerSetupSheet {
         lastSyncedLabel: "Last synced yesterday",
         footerError: "Previous sync failed",
         onDone: {},
-        onChangeServer: {},
         onLogout: {},
         onSetUpServer: {},
         onRetryFooter: {},

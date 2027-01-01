@@ -18,7 +18,6 @@ package struct OnboardingView: View {
     @Shared(.syncMode) private var syncMode
     @State private var showServerSetup = false
     @State private var showSyncChoice = false
-    @State private var serverURL = ""
     @State private var endpointError: String?
 
     package init() {}
@@ -57,13 +56,6 @@ package struct OnboardingView: View {
                         AnkiMobileAttributionView()
                             .padding(.horizontal)
 
-                        TextField("Server URL", text: $serverURL)
-                            .textFieldStyle(.roundedBorder)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                            .keyboardType(.URL)
-                            .padding(.horizontal)
-
                         if let endpointError {
                             Text(endpointError)
                                 .amgiStatusText(.danger, font: .caption)
@@ -74,7 +66,6 @@ package struct OnboardingView: View {
                             saveAndContinue()
                         }
                         .buttonStyle(AmgiPrimaryButtonStyle())
-                        .disabled(serverURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                         Button("Back") {
                             withAnimation(AmgiMotion.standard) { showServerSetup = false }
@@ -88,7 +79,7 @@ package struct OnboardingView: View {
                         Button {
                             withAnimation(AmgiMotion.standard) { showServerSetup = true }
                         } label: {
-                            Label("Custom Server", systemImage: "server.rack")
+                            Label("AnkiWeb", systemImage: "icloud")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(AmgiPrimaryButtonStyle())
@@ -121,8 +112,7 @@ package struct OnboardingView: View {
 private extension OnboardingView {
     func saveAndContinue() {
         do {
-            let url = try SyncEndpoint.normalized(serverURL)
-            try KeychainHelper.saveEndpoint(url)
+            try SyncEndpoint.configureAnkiWeb()
             endpointError = nil
             $syncMode.withLock { $0 = .custom }
             $onboardingCompleted.withLock { $0 = true }
