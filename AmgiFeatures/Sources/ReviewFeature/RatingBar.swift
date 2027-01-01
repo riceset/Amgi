@@ -6,11 +6,10 @@
 //
 
 import SwiftUI
+import AppCore
 import Theme
 import AnkiKit
 
-/// R11 rating row: four elevated cards — surface background, hairline ring,
-/// 3px colored top border, next-interval caption above the label.
 struct RatingBar: View {
     let intervals: [Rating: String]
     let showIntervals: Bool
@@ -27,8 +26,16 @@ struct RatingBar: View {
         let key: Character
     }
 
+    @AppStorage(ReviewPreferences.fourRatings) private var fourRatings = false
+
     private var choices: [Choice] {
-        [
+        if !fourRatings {
+            return [
+                Choice(rating: .again, label: "Again", key: "1"),
+                Choice(rating: .good, label: "Good", key: "2"),
+            ]
+        }
+        return [
             Choice(rating: .again, label: "Again", key: "1"),
             Choice(rating: .hard, label: "Hard", key: "2"),
             Choice(rating: .good, label: "Good", key: "3"),
@@ -36,24 +43,19 @@ struct RatingBar: View {
         ]
     }
 
-    private func color(for rating: Rating) -> Color {
-        switch rating {
-        case .again: palette.danger
-        case .hard: palette.warning
-        case .good: palette.positive
-        case .easy: palette.info
-        }
-    }
-
     var body: some View {
         layout
             .padding(.horizontal, 16)
+            #if targetEnvironment(macCatalyst) || os(macOS)
+            .padding(.vertical, 7)
+            #else
             .padding(.vertical, 12)
+            #endif
     }
 
     @ViewBuilder
     private var layout: some View {
-        if dynamicTypeSize.isAccessibilitySize {
+        if dynamicTypeSize.isAccessibilitySize && fourRatings {
             Grid(horizontalSpacing: 10, verticalSpacing: 10) {
                 GridRow {
                     ratingCard(choices[0])
@@ -72,7 +74,7 @@ struct RatingBar: View {
     }
 
     private func ratingCard(_ choice: Choice) -> some View {
-        ratingCard(choice.rating, label: choice.label, color: color(for: choice.rating))
+        ratingCard(choice.rating, label: choice.label)
             .keyboardShortcut(
                 shortcutsEnabled
                     ? KeyboardShortcut(KeyEquivalent(choice.key), modifiers: [])
@@ -80,11 +82,17 @@ struct RatingBar: View {
             )
     }
 
-    private func ratingCard(_ rating: Rating, label: String, color: Color) -> some View {
-        Button {
+    private func ratingCard(_ rating: Rating, label: String) -> some View {
+        let color: Color = switch rating {
+        case .again: palette.danger
+        case .good: palette.positive
+        case .hard: palette.warning
+        case .easy: palette.info
+        }
+        return Button {
             onRate(rating)
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 2) {
                 if showIntervals {
                     Text(intervals[rating] ?? " ")
                         .amgiFont(.caption)
@@ -97,16 +105,18 @@ struct RatingBar: View {
                     .foregroundStyle(palette.textPrimary)
             }
             .frame(maxWidth: .infinity)
+            #if targetEnvironment(macCatalyst) || os(macOS)
+            .padding(.vertical, 7)
+            #else
             .padding(.vertical, 12)
+            #endif
             .background(palette.surface)
-            .overlay(alignment: .top) {
-                color
-                    .frame(height: 3)
-            }
+            .overlay { color.opacity(0.14).allowsHitTesting(false) }
+            .overlay(alignment: .top) { color.frame(height: 4) }
             .clipShape(RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: AmgiRadius.control, style: .continuous)
-                    .strokeBorder(palette.separator, lineWidth: 1)
+                    .strokeBorder(color.opacity(0.25), lineWidth: 1)
             }
         }
         .buttonStyle(.pressScale)

@@ -9,6 +9,7 @@ public import SwiftUI
 import AppCore
 import AppShared
 import Theme
+import UI
 import AnkiKit
 import Dependencies
 import Foundation
@@ -42,9 +43,6 @@ public struct RootView: View {
     private let wordSpotlight = WordSpotlightController.shared
     @State private var lastLoad = Date()
 
-    @Shared(.appStorage(ReaderPreferences.Keys.showTab))
-    private var showReaderTab: Bool = true
-
     public var body: some View {
         routed
             // Rebuild the entire view tree when the active profile changes —
@@ -54,6 +52,7 @@ public struct RootView: View {
             // itself, so `pendingReviewDeckId` needs the explicit clear
             // below.
             .id(accountStore.selectedID)
+            .environment(\.emojiProfile, accountStore.selectedID)
             .onChange(of: accountStore.selectedID) {
                 pendingReviewDeckId = nil
                 wordSheet = nil
@@ -143,10 +142,12 @@ public struct RootView: View {
     private var main: some View {
         MainTabView(
             refreshID: refreshID,
-            showReaderTab: showReaderTab,
             onImport: { showImport = true },
             onSelectStudyDeck: { pendingReviewDeckId = $0 }
         )
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("AmgiImportPackage"))) { _ in
+            if pendingReviewDeckId == nil { showImport = true }
+        }
         .alert(
             "Couldn't switch profile",
             isPresented: $accountStore.hasSwitchFailure
@@ -169,7 +170,6 @@ public struct RootView: View {
             }
         }
         .environment(\.lookupPopup, ReaderLookupPopup())
-        .environment(\.dictionarySettings, ReaderDictionarySettings())
     }
 }
 

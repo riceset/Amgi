@@ -22,12 +22,7 @@ import SwiftUINavigation
 
 // MARK: - Card Area
 
-/// The card region of the reviewer: render-mode chip, the flip surface, and
-/// the reveal/rating controls. Extracted from `ReviewContent` so that session
-/// mutations it doesn't read (audio-playing toggles, toast, deck counts) skip
-/// its body — otherwise every such change re-runs `CardWebView.updateUIView`
-/// and its regex HTML processing. Owns the render-mode sheet flag and the
-/// native audio player, which are only relevant here.
+/// Display the HTML and CSS produced by the Anki engine for both sides.
 struct ReviewCardArea: View {
     let session: ReviewSession
     let openLinksExternally: Bool
@@ -41,10 +36,22 @@ struct ReviewCardArea: View {
     @Environment(\.palette) private var palette
     @Shared(.appStorage(ReaderPreferences.Keys.dictionaryScanLength))
     private var dictionaryScanLength: Int = 16
-    @State private var showRenderModeSheet = false
-    @State private var nativeAudioPlayer = NativeCardAudioPlayer()
 
-    private var mediaFolder: URL? { session.mediaFolder }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @AppStorage(ReviewPreferences.fourRatings) private var fourRatings = false
+    @AppStorage(ReviewPreferences.keyboardOnly) private var keyboardOnly = false
+    @GestureState private var drag: CGFloat = 0
+    @State private var exit: CGFloat = 0
+    @State private var isCommitting = false
+
+    private var usesSwipes: Bool {
+        #if targetEnvironment(macCatalyst) || os(macOS)
+        false
+        #else
+        !fourRatings && !voiceOver && session.showAnswer
+        #endif
+    }
 
     var body: some View {
         if session.currentCardId == nil {
@@ -74,37 +81,45 @@ struct ReviewCardArea: View {
 
     private var cardContent: some View {
         VStack(spacing: 0) {
-            RenderModeChipRow(
-                isNative: isNativeMode,
-                isAuto: session.resolvedByAuto,
-                templateName: session.templateName,
-                onTap: { showRenderModeSheet = true }
-            )
-            .padding(.horizontal)
+            #if targetEnvironment(macCatalyst) || os(macOS)
+            cardSurface(isBack: session.showAnswer)
+                .frame(maxWidth: 740)
+                .frame(maxWidth: .infinity)
+                .background(session.cardChromeColor)
+            #else
+            swipeSurface
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
+                .background(session.cardChromeColor)
 
-            cardFlipRegion
-            .onChange(of: session.stopAudioRequestID) { _, _ in
-                if isNativeMode { nativeAudioPlayer.stop() }
-            }
-            .onChange(of: session.currentCardId) { _, _ in playNativeAudio() }
-            .onChange(of: session.showAnswer) { _, shown in
-                if shown { playNativeAudio() }
-            }
-            .onChange(of: session.replayRequestID) { _, _ in playNativeAudio() }
-            .onChange(of: nativeAudioPlayer.isPlaying) { _, playing in
-                if isNativeMode { session.updateAudioPlaying(playing) }
-            }
-            .onDisappear { nativeAudioPlayer.stop() }
-            .sheet(isPresented: $showRenderModeSheet) { renderModeSheet }
-
-            Spacer()
+            #endif
 
             if session.isTypedAnswerCard {
                 TypedAnswerField(session: session)
             }
 
+            #if targetEnvironment(macCatalyst) || os(macOS)
+            Group {
+                if keyboardOnly && !voiceOver && !session.isTypedAnswerCard {
+                    // Keep shortcuts in the view hierarchy without reserving a footer.
+                    shortcutBar
+                } else if session.showAnswer {
+                    answerButtons.frame(maxWidth: fourRatings ? 456 : 254)
+                } else {
+                    Button("Show Answer") { session.revealAnswer() }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.regular)
+                        .keyboardShortcut(keyboardActive ? KeyboardShortcut(.space, modifiers: []) : nil)
+                        .padding(.vertical, 10)
+                }
+            }
+            #else
             if session.showAnswer {
-                answerButtons
+                if usesSwipes {
+                    shortcutBar
+                } else {
+                    answerButtons.frame(maxWidth: fourRatings ? 620 : 380)
+                }
             } else {
                 Button {
                     session.revealAnswer()
@@ -115,105 +130,131 @@ struct ReviewCardArea: View {
                         .padding()
                 }
                 .buttonStyle(.borderedProminent)
+                .frame(maxWidth: 320)
                 .keyboardShortcut(keyboardActive ? KeyboardShortcut(.space, modifiers: []) : nil)
                 .padding()
             }
+            #endif
         }
         .animation(AmgiMotion.quick, value: session.showAnswer)
+        .onDisappear { isCommitting = false; exit = 0 }
     }
 
-    private var isNativeMode: Bool {
-        if case .native = session.resolvedMode { return true }
-        return false
+    private var shortcutBar: some View {
+        HStack {
+            if session.showAnswer {
+                Button("Again") { usesSwipes ? grade(.again) : session.answer(rating: .again) }
+                    .keyboardShortcut(keyboardActive ? KeyboardShortcut("1", modifiers: []) : nil)
+                Button("Good") { usesSwipes ? grade(.good) : session.answer(rating: .good) }
+                    .keyboardShortcut(keyboardActive ? KeyboardShortcut("2", modifiers: []) : nil)
+            } else {
+                Button("Show Answer") { session.revealAnswer() }
+                    .keyboardShortcut(keyboardActive ? KeyboardShortcut(.space, modifiers: []) : nil)
+            }
+        }
+        .frame(height: 0)
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var swipeSurface: some View {
+        GeometryReader { proxy in
+            let x = isCommitting ? exit : drag
+            let threshold = min(proxy.size.width * 0.26, 130)
+            let rating: Rating = x < 0 ? .again : .good
+            ZStack {
+                cardSurface(isBack: session.showAnswer)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .background(session.cardChromeColor)
+                .rotationEffect(.degrees(reduceMotion ? 0 : Double(x / max(1, proxy.size.width)) * 5))
+                .offset(x: reduceMotion ? 0 : x)
+                .opacity(isCommitting ? 0 : 1)
+                .animation(drag == 0 && !isCommitting ? AmgiMotion.quick : nil, value: drag)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .contentShape(Rectangle())
+            .overlay(alignment: x < 0 ? .topTrailing : .topLeading) {
+                    if abs(x) > 8 {
+                        HStack(spacing: 6) {
+                            Image(systemName: x < 0 ? "arrow.left" : "checkmark")
+                            Text(x < 0 ? "Again" : "Good")
+                            if showNextReviewTime, let interval = session.nextIntervals[rating] {
+                                Text(interval).monospacedDigit()
+                            }
+                        }
+                        .amgiFont(.bodyEmphasis)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .background(palette.surface, in: Capsule())
+                        .padding(20)
+                        .opacity(min(1, abs(x) / (threshold * 0.68)))
+                        .allowsHitTesting(false)
+                    }
+                }
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 18, coordinateSpace: .global)
+                        .updating($drag) { value, current, _ in
+                            let d = value.translation
+                            guard usesSwipes, !isCommitting, !session.isAdvancing,
+                                  abs(d.width) > 1.6 * abs(d.height) else { return }
+                            current = d.width * 0.68
+                        }
+                        .onEnded { value in
+                            let d = value.translation
+                            guard abs(d.width) > threshold, abs(d.width) > 1.6 * abs(d.height) else { return }
+                            grade(d.width < 0 ? .again : .good, width: proxy.size.width)
+                        },
+                    isEnabled: usesSwipes
+                )
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func grade(_ rating: Rating, width: CGFloat = 480) {
+        guard usesSwipes, shortcutsEnabled, !session.isAdvancing, !isCommitting,
+              let id = session.currentCardId else { return }
+        withAnimation(AmgiMotion.quick, completionCriteria: .logicallyComplete) {
+            exit = (rating == .again ? -1 : 1) * width * 1.15
+            isCommitting = true
+        } completion: {
+            guard isCommitting else { return }
+            if session.currentCardId == id && session.showAnswer && !session.isAdvancing {
+                session.answer(rating: rating)
+            }
+            exit = 0
+            isCommitting = false
+        }
     }
 
     private var keyboardActive: Bool {
-        shortcutsEnabled && !showRenderModeSheet && !session.isTypedAnswerCard
+        shortcutsEnabled && !session.isTypedAnswerCard
     }
 
-    /// The reveal region. Native cards get the 3D flip (pure SwiftUI, crisp);
-    /// WebView cards swap sides without rotation, because 3D-rotating a live
-    /// `WKWebView` rasterizes to a blurred frame mid-flip.
-    @ViewBuilder
-    private var cardFlipRegion: some View {
-        if isNativeMode {
-            FlipContainer(showBack: session.showAnswer) { isBack in
-                cardSurface(isBack: isBack)
-            }
-        } else {
-            cardSurface(isBack: session.showAnswer)
-        }
-    }
-
-    private var renderModeSheet: some View {
-        RenderModeSheet(
-            explainer: renderModeExplainer,
-            template: session.currentTemplateTarget,
-            templateName: session.templateName,
-            onChanged: { session.reresolveCurrentCard() }
-        )
-    }
-
-    private var renderModeExplainer: String {
-        switch session.resolvedMode {
-        case .native:
-            return "shown with the built-in renderer."
-        case .html:
-            let prefs = currentRenderEnginePreferences(
-                mid: session.currentNote?.mid,
-                ord: Int(session.currentCardOrdinal)
-            )
-            if (prefs.override ?? prefs.global) == .alwaysHTML {
-                return "shown with its own template, because you chose that below."
-            }
-            return "shown with its own template, because it uses formatting the built-in renderer can't show."
-        }
-    }
-
-    @ViewBuilder
     private func cardSurface(isBack: Bool) -> some View {
-        switch session.resolvedMode {
-        case .native(let front, let back):
-            NativeCardView(
-                content: isBack ? back : front,
-                isAnswerSide: isBack,
-                mediaFolder: mediaFolder
-            )
-        case .html:
-            VStack(spacing: 0) {
-                CardWebView(
-                    html: isBack ? session.backHTML : session.frontHTML,
-                    cardCSS: session.cardCSS,
-                    isAnswerSide: isBack,
-                    cardOrdinal: session.currentCardOrdinal,
-                    replayRequestID: session.replayRequestID,
-                    stopAudioRequestID: session.stopAudioRequestID,
-                    openLinksExternally: openLinksExternally,
-                    lookupPopupEnabled: tapLookup && !session.requiresTypedAnswerInput,
-                    dictionaryScanLength: dictionaryScanLength,
-                    lookupHighlight: lookupHighlight,
-                    contentAlignment: CardWebViewContentAlignment(rawValue: cardContentAlignment) ?? .center,
-                    onAudioStateChange: { playing in session.updateAudioPlaying(playing) },
-                    onCardBackgroundColorChange: { color, isDark in
-                        session.updateCardChrome(color: color, isDark: isDark)
-                    },
-                    // No tap-lookup while the typed-answer input is up — the
-                    // dictionary would hand over the answer to be typed.
-                    onLookupRequested: tapLookup && !session.requiresTypedAnswerInput ? { text, _, _ in
-                        if let text, !text.isEmpty { lookupQuery = text }
-                    } : nil,
-                    onShowAnswerRequested: { session.revealAnswer() }
-                )
-            }
-        }
-    }
-
-
-    private func playNativeAudio() {
-        guard case .native(let front, let back) = session.resolvedMode else { return }
-        let files = session.showAnswer ? back.audioFiles : front.audioFiles
-        guard !files.isEmpty else { return }
-        nativeAudioPlayer.play(files: files, mediaFolder: mediaFolder)
+        CardWebView(
+            html: isBack ? session.backHTML : session.frontHTML,
+            cardCSS: session.cardCSS,
+            isAnswerSide: isBack,
+            cardOrdinal: session.currentCardOrdinal,
+            replayRequestID: session.replayRequestID,
+            stopAudioRequestID: session.stopAudioRequestID,
+            openLinksExternally: openLinksExternally,
+            lookupPopupEnabled: tapLookup && !session.requiresTypedAnswerInput,
+            dictionaryScanLength: dictionaryScanLength,
+            lookupHighlight: lookupHighlight,
+            contentAlignment: CardWebViewContentAlignment(rawValue: cardContentAlignment) ?? .center,
+            onAudioStateChange: { playing in session.updateAudioPlaying(playing) },
+            onCardBackgroundColorChange: { color, isDark in
+                session.updateCardChrome(color: color, isDark: isDark)
+            },
+            // No tap-lookup while the typed-answer input is up — the
+            // dictionary would hand over the answer to be typed.
+            onLookupRequested: tapLookup && !session.requiresTypedAnswerInput ? { text, _, _ in
+                if let text, !text.isEmpty { lookupQuery = text }
+            } : nil,
+            onShowAnswerRequested: { session.revealAnswer() }
+        )
     }
 
     private var answerButtons: some View {

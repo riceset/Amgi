@@ -18,7 +18,7 @@ The one place setup lives. [README](../README.md) and
 ## Setup
 
 ```bash
-git clone --recursive https://github.com/antigluten/amgi.git
+git clone --recursive --branch native-library https://github.com/riceset/Amgi.git amgi
 cd amgi
 ```
 
@@ -28,7 +28,7 @@ tag, and the Rust build needs it.
 ```bash
 # Rust toolchain
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-ios-macabi
 
 # watchOS is a tier-3 Rust target: std is not distributed for it, so the watch
 # slice is built from source with -Z build-std on nightly.
@@ -146,3 +146,9 @@ Three things break in tandem on a file move, so fix them in the same commit:
 - The library modules enable `MemberImportVisibility`; the app target does not. A
   file that borrowed a transitive `import SwiftUI` from the app target has to
   spell it out once it moves.
+
+## Apple silicon Mac Catalyst
+
+This branch builds on [DreamAfar/Amgi](https://github.com/DreamAfar/Amgi) at 61b3f745 and retains its Anki Rust backend and C interface. Rebuild the XCFramework with the script above to include the Mac Catalyst slice. Generate the workspace and select My Mac (Mac Catalyst) in the AmgiApp scheme. Set SUPPORTS_MACCATALYST=YES when building the workspace from the command line. The app uses -all_load to link dependency registrations from static libraries.
+
+On Mac, choose Keyboard Only in the review menu to hide the controls. Space reveals the answer, 1 selects Again and 2 selects Good. Typed responses and VoiceOver retain visible controls.

@@ -7,6 +7,8 @@
 
 package import SwiftUI
 import AppShared
+import AppCore
+import Sharing
 import Dependencies
 
 /// The whole sync flow behind one modifier: the trigger (published as
@@ -30,6 +32,7 @@ private struct SyncFlowModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.startSync, SyncAction(toast: toast))
+            .environment(\.syncSheetPresented, $showSheet)
             .sheet(isPresented: $showSheet) {
                 store.invalidateAll()
                 onFinished()
@@ -100,5 +103,38 @@ extension View {
     /// so the host can refresh anything not backed by `CollectionStore`.
     package func syncFlow(onFinished: @escaping () -> Void) -> some View {
         modifier(SyncFlowModifier(onFinished: onFinished))
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var syncSheetPresented: Binding<Bool> = .constant(false)
+}
+
+package struct SyncStatusItem: ToolbarContent {
+    @Dependency(\.syncCoordinator) private var coordinator
+    @Shared(.syncMode) private var mode
+    @Environment(\.syncSheetPresented) private var openStatus
+
+    package init() {}
+
+    private var status: (String, String) {
+        if mode == .local { return ("Local only", "iphone") }
+        switch coordinator.state {
+        case .idle: return ("Sync status", "icloud")
+        case .syncing: return ("Syncing", "arrow.triangle.2.circlepath")
+        case .syncingMedia: return ("Syncing media", "photo.on.rectangle")
+        case .success: return ("Last sync completed", "checkmark.icloud")
+        case .error: return ("Sync failed", "exclamationmark.icloud")
+        case .needsFullSync: return ("Sync needs attention", "exclamationmark.triangle")
+        case .noServer: return ("Set up sync", "icloud.slash")
+        }
+    }
+
+    package var body: some ToolbarContent {
+        ToolbarItem(placement: .automatic) {
+            Button(status.0, systemImage: status.1) { openStatus.wrappedValue = true }
+                .help(status.0)
+                .keyboardShortcut("r", modifiers: .command)
+        }
     }
 }

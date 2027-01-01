@@ -13,6 +13,8 @@ import ReviewCore
 import ReviewFeature
 
 struct ReviewSettingsView: View {
+    @AppStorage(ReviewPreferences.keyboardOnly) private var keyboardOnly = false
+    @AppStorage(ReviewPreferences.fourRatings) private var fourRatings = false
     @Shared(.appStorage(ReviewPreferences.Keys.openLinksExternally))
     private var openLinksExternally: Bool = true
 
@@ -76,6 +78,17 @@ struct ReviewSettingsView: View {
         Group {
             SettingsSectionHeader(title: "Answer Buttons")
             SettingsGroup {
+                #if targetEnvironment(macCatalyst) || os(macOS)
+                SettingsToggleRow(title: "Keyboard Only", systemImage: "keyboard", tone: .accent, isOn: $keyboardOnly)
+                SettingsSeparator()
+                #endif
+                SettingsToggleRow(
+                    title: "Show Hard and Easy",
+                    systemImage: "rectangle.split.3x1",
+                    tone: .accent,
+                    isOn: $fourRatings
+                )
+                SettingsSeparator()
                 SettingsToggleRow(
                     title: "Show remaining counts",
                     systemImage: "number",

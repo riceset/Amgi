@@ -87,64 +87,49 @@ public struct PeriodStatsCard: View {
 
     @ViewBuilder
     private var statsContent: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(periodTitle)
-                .amgiFont(.captionBold)
-                .foregroundStyle(palette.textSecondary)
-                .textCase(.uppercase)
-
-            if period == .day {
-                HStack(spacing: AmgiSpacing.sm) {
-                    statItem(title: "Reviewed", value: "\(today.answerCount)", color: palette.textPrimary)
-                    statItem(title: "Time", value: formatMillis(UInt64(today.answerMillis)), color: palette.textPrimary)
-                    statItem(title: "Correct", value: todayAccuracy, color: palette.positive)
-                    statItem(title: "Mature%", value: todayMatureAccuracy, color: palette.cardStateMature)
-                }
-                Divider()
-                HStack(spacing: AmgiSpacing.sm) {
-                    statBadge("New", count: today.learnCount, color: palette.cardStateNew)
-                    statBadge("Relearn", count: today.relearnCount, color: palette.cardStateRelearn)
-                    statBadge("Review", count: today.reviewCount, color: palette.cardStateLearning)
-                    statBadge("Again", count: today.answerCount - today.correctCount, color: palette.danger)
-                }
-            } else {
-                let agg = aggregated
-                HStack(spacing: AmgiSpacing.sm) {
-                    statItem(title: "Reviewed", value: "\(agg.total)", color: palette.textPrimary)
-                    statItem(title: "Time", value: formatMillis(agg.timeMillis), color: palette.textPrimary)
-                    statItem(title: "Young", value: "\(agg.young)", color: palette.cardStateLearning)
-                    statItem(title: "Mature", value: "\(agg.mature)", color: palette.cardStateMature)
-                }
-                Divider()
-                HStack(spacing: AmgiSpacing.sm) {
-                    statBadge("New", count: agg.learn, color: palette.cardStateNew)
-                    statBadge("Relearn", count: agg.relearn, color: palette.cardStateRelearn)
-                    statBadge("Young", count: agg.young, color: palette.cardStateLearning)
-                    statBadge("Mature", count: agg.mature, color: palette.cardStateMature)
-                }
+        let agg = aggregated
+        VStack(alignment: .leading, spacing: 18) {
+            Text(periodTitle).amgiFont(.sectionHeading)
+            HStack(spacing: 16) {
+                statItem(title: "Reviewed", value: String(period == .day ? Int(today.answerCount) : agg.total))
+                statItem(title: "Study time", value: formatMillis(period == .day ? UInt64(today.answerMillis) : agg.timeMillis))
+            }
+            Divider()
+            DisclosureGroup("Review breakdown") {
+                VStack(spacing: 12) {
+                    if period == .day {
+                        LabeledContent("Correct", value: todayAccuracy)
+                        LabeledContent("Mature accuracy", value: todayMatureAccuracy)
+                        statBadge("New", count: today.learnCount, color: palette.cardStateNew)
+                        statBadge("Relearn", count: today.relearnCount, color: palette.cardStateRelearn)
+                        statBadge("Review", count: today.reviewCount, color: palette.cardStateLearning)
+                        statBadge("Again", count: today.answerCount - today.correctCount, color: palette.danger)
+                    } else {
+                        statBadge("New", count: agg.learn, color: palette.cardStateNew)
+                        statBadge("Relearn", count: agg.relearn, color: palette.cardStateRelearn)
+                        statBadge("Young", count: agg.young, color: palette.cardStateLearning)
+                        statBadge("Mature", count: agg.mature, color: palette.cardStateMature)
+                    }
+                }.padding(.top, 12)
             }
         }
     }
 }
 
 private extension PeriodStatsCard {
-    func statItem(title: String, value: String, color: Color) -> some View {
-        VStack(spacing: AmgiSpacing.xxs) {
-            Text(value).amgiFont(.sectionHeading).foregroundStyle(color)
-            Text(title).amgiFont(.caption).foregroundStyle(palette.textSecondary)
+    func statItem(title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value).amgiFont(.displayHero).minimumScaleFactor(0.7)
+            Text(title).amgiFont(.body).foregroundStyle(palette.textSecondary)
         }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(value)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     func statBadge(_ title: String, count: Int, color: Color) -> some View {
-        VStack(spacing: AmgiSpacing.xxs) {
+        LabeledContent(title) {
             Text("\(count)").amgiFont(.bodyEmphasis).foregroundStyle(color)
-            Text(title).amgiFont(.micro).foregroundStyle(palette.textSecondary)
         }
-        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue("\(count)")

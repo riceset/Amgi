@@ -5,7 +5,7 @@
 //  Created by Vladimir Gusev on 14.05.2026.
 //
 
-import SwiftUI
+public import SwiftUI
 import Theme
 
 /// Computes the per-deck tile glyph + tint for the Library deck row.
@@ -71,5 +71,49 @@ enum DeckTileGlyph {
             hash = ((hash << 5) &+ hash) &+ Int(byte)
         }
         return palette6[abs(hash) % palette6.count]
+    }
+}
+
+extension EnvironmentValues {
+    @Entry public var emojiProfile = "default"
+}
+
+public enum DeckEmoji {
+    public static func key(profile: String, id: Int64) -> String {
+        "deck.emoji.\(profile).\(id)"
+    }
+
+    public static func suggested(_ name: String) -> String {
+        let leaf = name.components(separatedBy: "::").last ?? name
+        if let first = leaf.first, valid(String(first)) { return String(first) }
+        switch leaf.lowercased() {
+        case "programação", "programming": return "🧑‍💻"
+        case "matemática", "mathematics", "math": return "🧮"
+        case "中文", "chinese": return "🀄️"
+        case "swift": return "🐦"
+        case "objective-c": return "🛠️"
+        case "makefile": return "⚙️"
+        default: return "📚"
+        }
+    }
+
+    public static func valid(_ text: String) -> Bool {
+        guard text.count == 1, let first = text.unicodeScalars.first, first.properties.isEmoji else { return false }
+        return first.properties.isEmojiPresentation || text.unicodeScalars.contains("\u{FE0F}")
+    }
+}
+
+public struct DeckEmojiLabel: View {
+    @AppStorage private var symbol: String
+    private let name: String
+
+    public init(profile: String, id: Int64, name: String) {
+        self.name = name
+        _symbol = AppStorage(wrappedValue: "", DeckEmoji.key(profile: profile, id: id))
+    }
+
+    public var body: some View {
+        Text(symbol.isEmpty ? DeckEmoji.suggested(name) : symbol)
+            .accessibilityLabel(name)
     }
 }

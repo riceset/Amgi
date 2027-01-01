@@ -20,7 +20,7 @@ let project = Project(
     targets: [
         .target(
             name: "AmgiApp",
-            destinations: .iOS,
+            destinations: Destinations.iOS.union([.macCatalyst]),
             product: .app,
             bundleId: "com.amgiapp.AmgiApp",
             deploymentTargets: .iOS("18.0"),
@@ -42,13 +42,16 @@ let project = Project(
                 .target(name: "AmgiWidget"),
             ],
             settings: .settings(base: cxxSettings.merging([
+                // Load DependencyKey conformances defined in separate static archive members.
+                "OTHER_LDFLAGS": "$(inherited) -all_load",
+                "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "NO",
                 "ASSETCATALOG_COMPILER_APPICON_NAME": "Dojang",
                 "ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]": "Handwritten DeepTeal Midnight Celadon Persimmon",
             ]) { _, value in value })
         ),
         .target(
             name: "AmgiWidget",
-            destinations: .iOS,
+            destinations: Destinations.iOS.union([.macCatalyst]),
             product: .appExtension,
             bundleId: "com.amgiapp.AmgiApp.widget",
             deploymentTargets: .iOS("18.0"),
@@ -90,6 +93,8 @@ let project = Project(
                 .external(name: "Sharing"),
             ],
             settings: .settings(base: [
+                // Load DependencyKey conformances defined in separate static archive members.
+                "OTHER_LDFLAGS": "$(inherited) -all_load",
                 "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
                 "SKIP_INSTALL": "YES",
             ])

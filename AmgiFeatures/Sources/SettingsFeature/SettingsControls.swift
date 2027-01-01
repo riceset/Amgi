@@ -24,6 +24,8 @@ struct SettingsPage<Content: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 content()
             }
+            .frame(maxWidth: 650)
+            .frame(maxWidth: .infinity)
             .padding(.bottom, AmgiSpacing.xl)
         }
         .background(palette.background)

@@ -5,17 +5,18 @@
 //  Created by Vladimir Gusev on 14.05.2026.
 //
 
-import SwiftUI
+package import SwiftUI
 import AppShared
+import AppCore
 import Theme
 import UI
-import AnkiKit
+package import AnkiKit
 import AnkiClients
 import Dependencies
 import BrowseFeature
 import Foundation
 
-struct DeckDetailView: View {
+package struct DeckDetailView: View {
     let deck: DeckInfo
 
     @Environment(\.palette) private var palette
@@ -26,7 +27,11 @@ struct DeckDetailView: View {
     @State private var limitDelta = ""
     @State private var pendingSubdeck: DeckInfo?
 
-    init(deck: DeckInfo) {
+    @AppStorage private var emoji: String
+    @State private var choosingEmoji = false
+
+    package init(deck: DeckInfo) {
+        _emoji = AppStorage(wrappedValue: "", DeckEmoji.key(profile: AccountStore.shared.selectedID, id: deck.id.rawValue))
         self.deck = deck
         _model = State(initialValue: DeckDetailModel(deck: deck))
     }
@@ -66,7 +71,7 @@ struct DeckDetailView: View {
             title: shortTitle,
             subtitle: subtitle,
             tone: DeckTonePalette.tone(for: deck.name),
-            deckName: shortTitle,
+            deckName: emoji.isEmpty ? DeckEmoji.suggested(shortTitle) : emoji,
             tileCounts: DeckDetailTileData(
                 newCount: model.counts.newCount,
                 learnCount: model.counts.learnCount,
@@ -80,7 +85,7 @@ struct DeckDetailView: View {
         ))
     }
 
-    var body: some View {
+    package var body: some View {
         contentWithToolbar
             .modifier(SheetCoverModifier(
                 destination: $destination,
@@ -115,9 +120,13 @@ struct DeckDetailView: View {
             heatmapSlot: { EmptyView() }, // R03 will inject its chart here.
             onAction: handle
         )
-        .navigationTitle(shortTitle)
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
+        .sheet(isPresented: $choosingEmoji) {
+            DeckEmojiPicker(selection: $emoji, title: shortTitle)
+                .presentationDetents([.medium, .large])
+        }
         .navigationDestination(item: $pendingSubdeck) { sub in
             DeckDetailView(deck: sub)
         }
@@ -129,6 +138,7 @@ struct DeckDetailView: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Menu {
+                Button("Choose Emoji…", systemImage: "face.smiling") { choosingEmoji = true }
                 Section {
                     Button {
                         destination = .sheet(.addNote)
@@ -333,3 +343,44 @@ private extension DeckDetailView {
     }
 }
 #endif
+
+private struct DeckEmojiPicker: View {
+    @Binding var selection: String
+    let title: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var custom = ""
+    private let suggestions = Array("🧑‍💻🧮🀄️🐦🛠️⚙️📚💻🧠🌱📝🗂️🎓🧬🩺🔬🌍🎨💡📐🔭🎧🗣️🎯🚀🍎💎🐼🌙⭐️")
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 48))], spacing: 10) {
+                    ForEach(suggestions, id: \.self) { character in
+                        Button { choose(String(character)) } label: {
+                            Text(String(character)).amgiFont(.sectionHeading).frame(width: 48, height: 48)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                HStack {
+                    TextField("Type or paste an emoji", text: $custom)
+                        .textFieldStyle(.roundedBorder)
+                    Button("Use") { choose(custom) }.disabled(!DeckEmoji.valid(custom))
+                }
+                .padding(.vertical)
+                Button("Use default") { choose("") }
+            }
+            .padding(.horizontal)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+        }
+    }
+
+    private func choose(_ symbol: String) {
+        selection = symbol
+        dismiss()
+    }
+}

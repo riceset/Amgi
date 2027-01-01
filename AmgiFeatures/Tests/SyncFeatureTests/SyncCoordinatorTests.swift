@@ -40,16 +40,30 @@ struct SyncCoordinatorTests {
             ),
             MediaSyncStatus(active: false, progress: nil),
         ])
+        let finish = AsyncFlag()
         try await withDependencies {
             $0.appStorageKeyFormatWarningEnabled = false
             $0.syncClient.sync = { summary }
-            $0.syncClient.mediaSyncStatus = { await statuses.next() }
+            $0.syncClient.mediaSyncStatus = {
+                let status = await statuses.next()
+                if !status.active {
+                    while !(await finish.value) { try await Task.sleep(for: .milliseconds(5)) }
+                }
+                return status
+            }
         } operation: {
             let coordinator = SyncCoordinator(mediaPollInterval: .milliseconds(20))
             await coordinator.startSync()
-            try await Task.sleep(for: .milliseconds(10))
+            for _ in 0..<200 {
+                if case .syncingMedia = coordinator.state { break }
+                try await Task.sleep(for: .milliseconds(5))
+            }
             #expect(coordinator.state == .syncingMedia("Checked: 12 \u{00B7} Added: 7\u{2191} 0\u{2193}"))
-            try await Task.sleep(for: .milliseconds(60))
+            await finish.set()
+            for _ in 0..<200 {
+                if case .success = coordinator.state { break }
+                try await Task.sleep(for: .milliseconds(5))
+            }
             guard case .success(let resultSummary) = coordinator.state else {
                 Issue.record("expected .success, got \(coordinator.state)")
                 return

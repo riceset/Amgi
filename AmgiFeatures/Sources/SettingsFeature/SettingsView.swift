@@ -33,7 +33,6 @@ package struct SettingsView: View {
 
     @Environment(\.palette) private var palette
 
-    @Environment(\.dictionarySettings) private var dictionarySettings
 
     package var body: some View {
         ScrollView {
@@ -41,11 +40,12 @@ package struct SettingsView: View {
                 appearanceSection
                 accountSection
                 studySection
-                readerSection
                 maintenanceSection
                 aboutSection
                 footer
             }
+            .frame(maxWidth: 650)
+            .frame(maxWidth: .infinity)
             .padding(.bottom, AmgiSpacing.xl)
         }
         .background(palette.background)
@@ -66,16 +66,6 @@ package struct SettingsView: View {
                 ) {
                     AppearanceSettingsView(manager: .shared)
                 }
-                #if canImport(UIKit)
-                SettingsSeparator()
-                SettingsRowLink(
-                    title: "Reader Display",
-                    systemImage: "book",
-                    tone: .learning
-                ) {
-                    ReaderSettingsView()
-                }
-                #endif
             }
         }
     }
@@ -126,14 +116,6 @@ package struct SettingsView: View {
                 }
                 SettingsSeparator()
                 SettingsRowLink(
-                    title: "Card Rendering",
-                    systemImage: "textformat",
-                    tone: .accent
-                ) {
-                    CardRenderingSettingsView()
-                }
-                SettingsSeparator()
-                SettingsRowLink(
                     title: "Manage Templates",
                     systemImage: "doc.text",
                     tone: .learning
@@ -142,36 +124,11 @@ package struct SettingsView: View {
                 }
                 SettingsSeparator()
                 SettingsRowLink(
-                    title: "Template Overrides",
-                    systemImage: "arrow.turn.down.right",
-                    tone: .neutral
-                ) {
-                    TemplateOverridesView()
-                }
-                SettingsSeparator()
-                SettingsRowLink(
                     title: "Code Editor",
                     systemImage: "chevron.left.forwardslash.chevron.right",
                     tone: .link
                 ) {
                     CodeEditorSettingsView()
-                }
-            }
-        }
-    }
-
-    private var readerSection: some View {
-        Group {
-            if let dictionarySettings {
-                SettingsSectionHeader(title: "Reader")
-                SettingsGroup {
-                    SettingsRowLink(
-                        title: "Dictionaries",
-                        systemImage: "character.book.closed",
-                        tone: .danger
-                    ) {
-                        dictionarySettings.settings()
-                    }
                 }
             }
         }

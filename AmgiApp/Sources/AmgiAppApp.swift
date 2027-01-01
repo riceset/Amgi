@@ -21,5 +21,17 @@ struct AnkiAppApp: App {
         // Refreshes the deck list Siri offers for "Study <deck> in Amgi".
         AmgiShortcuts.updateAppShortcutParameters()
     }
-    var body: some Scene { WindowGroup { RootView() } }
+    var body: some Scene {
+        WindowGroup { RootView() }
+            #if targetEnvironment(macCatalyst)
+            .commands {
+                CommandGroup(after: .newItem) {
+                    Button("Import Package…") {
+                        NotificationCenter.default.post(name: Notification.Name("AmgiImportPackage"), object: nil)
+                    }
+                    .keyboardShortcut("i", modifiers: [.command, .shift])
+                }
+            }
+            #endif
+    }
 }

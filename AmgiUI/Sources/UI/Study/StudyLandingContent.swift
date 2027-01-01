@@ -83,7 +83,7 @@ public struct StudyLandingContent: View {
             VStack(alignment: .leading, spacing: 0) {
                 inlineHeader(summary: summary)
                 ringHero(summary: summary)
-                beginButton(totalDue: summary.totalDue)
+                beginButton(totalDue: decks.first?.totalDue ?? 0)
                     .padding(.top, 20)
                 loadedBody(summary: summary, decks: decks, readingRecs: readingRecs)
                     .padding(.top, 8)
@@ -124,7 +124,7 @@ public struct StudyLandingContent: View {
             HStack(spacing: 8) {
                 Image(systemName: "play.fill")
                     .font(.system(size: 14, weight: .bold))
-                Text(totalDue > 0 ? "Begin session · \(totalDue) cards" : "Nothing due")
+                Text(totalDue > 0 ? "Study next deck · \(totalDue) cards" : "Nothing due")
                     .amgiFont(.body)
                     .bold()
             }

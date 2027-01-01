@@ -116,11 +116,28 @@ PLIST
     echo "==> $slice: $(du -h "$root/AnkiRustLib" | cut -f1)"
 }
 
+echo "==> Building for Apple silicon Mac Catalyst..."
+cargo build --locked --manifest-path "$BRIDGE_DIR/Cargo.toml" --target aarch64-apple-ios-macabi --release
+
 echo "==> Staging frameworks..."
 rm -rf "$STAGE_DIR"
 make_framework aarch64-apple-ios            ios-device  iPhoneOS        "$IPHONEOS_DEPLOYMENT_TARGET"
 make_framework aarch64-apple-ios-sim        ios-sim     iPhoneSimulator "$IPHONEOS_DEPLOYMENT_TARGET"
 make_framework aarch64-apple-watchos-sim    watchos-sim WatchSimulator  "$WATCHOS_DEPLOYMENT_TARGET"
+
+make_framework aarch64-apple-ios-macabi mac-catalyst MacOSX "$IPHONEOS_DEPLOYMENT_TARGET"
+
+# Catalyst needs a versioned framework bundle, unlike iOS.
+(
+    cd "$STAGE_DIR/mac-catalyst/AnkiRustLib.framework"
+    mkdir -p Versions/A/Resources
+    mv Info.plist Versions/A/Resources/
+    mv AnkiRustLib Headers Modules Versions/A/
+    ln -s A Versions/Current
+    for entry in AnkiRustLib Headers Modules Resources; do
+        ln -s "Versions/Current/$entry" "$entry"
+    done
+)
 
 echo "==> Packaging XCFramework..."
 rm -rf "$OUTPUT_DIR"
@@ -128,6 +145,7 @@ xcodebuild -create-xcframework \
     -framework "$STAGE_DIR/ios-device/AnkiRustLib.framework" \
     -framework "$STAGE_DIR/ios-sim/AnkiRustLib.framework" \
     -framework "$STAGE_DIR/watchos-sim/AnkiRustLib.framework" \
+    -framework "$STAGE_DIR/mac-catalyst/AnkiRustLib.framework" \
     -output "$OUTPUT_DIR"
 
 echo "==> Restoring cargo binaries over the packaged ones (LINKEDIT alignment)..."
@@ -153,6 +171,8 @@ restore_binary() {
 restore_binary aarch64-apple-ios         ios-arm64
 restore_binary aarch64-apple-ios-sim     ios-arm64-simulator
 restore_binary aarch64-apple-watchos-sim watchos-arm64-simulator
+
+restore_binary aarch64-apple-ios-macabi ios-arm64-maccatalyst
 
 echo "==> Done! XCFramework at: $OUTPUT_DIR"
 echo "==> Contents:"

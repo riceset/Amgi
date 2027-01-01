@@ -31,7 +31,7 @@ public struct DeckHeroTile: View {
         let resolved = DeckTileGlyph.resolve(deckName: deckName, palette: palette)
         return ZStack {
             tileBackground(for: resolved.mode)
-            Text(resolved.display)
+            Text(DeckEmoji.valid(deckName) ? deckName : resolved.display)
                 .font(.system(size: size * 0.54, weight: glyphWeight(for: resolved.mode)))
                 .foregroundStyle(glyphColor(for: resolved.mode))
                 .lineLimit(1)

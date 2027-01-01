@@ -130,6 +130,8 @@ import AnkiServices
     @Test func startWithEmptyQueueFinishesSession() async throws {
         try await withDependencies {
             $0.decksService.setCurrentDeck = { _ in }
+            $0.decksService.getCurrentDeck = { DeckInfo(id: DeckID(42), name: "Deck") }
+            $0.notetypesClient.get = { _ in throw NoNotetype() }
             $0.schedulerService.getQueuedCards = { _ in
                 QueuedCardsResult(cards: [], newCount: 0, learningCount: 0, reviewCount: 0)
             }
@@ -224,6 +226,7 @@ import AnkiServices
             }
             $0.decksService.setCurrentDeck = { _ in }
             $0.decksService.getCurrentDeck = { DeckInfo(id: DeckID(1), name: "Deck") }
+            $0.notetypesClient.get = { _ in throw NoNotetype() }
         } operation: {
             let session = ReviewSession(deckId: DeckID(1))
             session.start()
@@ -255,6 +258,8 @@ import AnkiServices
                 RenderedCard(frontHTML: "f", backHTML: "b", cardCSS: "")
             }
             $0.decksService.setCurrentDeck = { _ in }
+            $0.decksService.getCurrentDeck = { DeckInfo(id: DeckID(1), name: "Deck") }
+            $0.notetypesClient.get = { _ in throw NoNotetype() }
         } operation: {
             let session = ReviewSession(deckId: DeckID(1))
             session.start()
@@ -282,6 +287,8 @@ import AnkiServices
                 RenderedCard(frontHTML: "f", backHTML: "b", cardCSS: "")
             }
             $0.decksService.setCurrentDeck = { _ in }
+            $0.decksService.getCurrentDeck = { DeckInfo(id: DeckID(1), name: "Deck") }
+            $0.notetypesClient.get = { _ in throw NoNotetype() }
         } operation: {
             let session = ReviewSession(deckId: DeckID(1))
             session.start()
@@ -339,6 +346,8 @@ import AnkiServices
                 )
             }
             $0.decksService.setCurrentDeck = { _ in }
+            $0.decksService.getCurrentDeck = { DeckInfo(id: DeckID(1), name: "Deck") }
+            $0.notetypesClient.get = { _ in throw NoNotetype() }
         } operation: {
             let session = ReviewSession(deckId: DeckID(1))
             session.start()
@@ -373,6 +382,8 @@ import AnkiServices
 
         try await withDependencies {
             $0.decksService.setCurrentDeck = { _ in }
+            $0.decksService.getCurrentDeck = { DeckInfo(id: DeckID(1), name: "Deck") }
+            $0.notetypesClient.get = { _ in throw NoNotetype() }
             $0.schedulerService.getQueuedCards = { _ in
                 // start() sees both cards; after answerReviewCard fires, only card2 remains.
                 box.answered
@@ -409,6 +420,8 @@ import AnkiServices
         let card = QueuedReviewCard.preview(cardId: CardID(1), noteId: NoteID(100), ord: 0)
         try await withDependencies {
             $0.decksService.setCurrentDeck = { _ in }
+            $0.decksService.getCurrentDeck = { DeckInfo(id: DeckID(1), name: "Deck") }
+            $0.notetypesClient.get = { _ in throw NoNotetype() }
             $0.schedulerService.getQueuedCards = { _ in
                 QueuedCardsResult(cards: [card], newCount: 1, learningCount: 0, reviewCount: 0)
             }
@@ -866,6 +879,8 @@ import AnkiServices
 
         try await withDependencies {
             $0.decksService.setCurrentDeck = { _ in }
+            $0.decksService.getCurrentDeck = { DeckInfo(id: DeckID(1), name: "Deck") }
+            $0.notetypesClient.get = { _ in throw NoNotetype() }
             $0.schedulerService.getQueuedCards = { _ in
                 QueuedCardsResult(cards: [card1, card2], newCount: 2, learningCount: 0, reviewCount: 0)
             }

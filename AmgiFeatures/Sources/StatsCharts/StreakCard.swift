@@ -21,52 +21,19 @@ public struct StreakCard: View {
     @Environment(\.palette) private var palette
 
     public var body: some View {
-        AmgiCard(
-            background: .surface,
-            cornerRadius: AmgiRadius.inset,
-            contentInsets: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
-        ) {
-            HStack(spacing: AmgiSpacing.lg) {
-                flameDisc
-                VStack(alignment: .leading, spacing: AmgiSpacing.xxs) {
-                    Text("Streak")
-                        .amgiFont(.captionBold)
-                        .foregroundStyle(palette.textSecondary)
-                        .textCase(.uppercase)
-                    Text(streakLabel)
-                        .amgiFont(.displayHero)
-                        .foregroundStyle(palette.textPrimary)
-                    if let comparisonLabel {
-                        Text(comparisonLabel)
-                            .amgiFont(.caption)
-                            .foregroundStyle(palette.textSecondary)
-                    }
-                }
-                Spacer(minLength: 0)
+        HStack(spacing: 10) {
+            Image(systemName: "flame.fill").foregroundStyle(palette.warning)
+            Text("\(streakLabel) streak").amgiFont(.bodyEmphasis)
+            Spacer(minLength: 0)
+            if let comparisonLabel {
+                Text(comparisonLabel).amgiFont(.caption)
+                    .foregroundStyle(palette.textSecondary)
+                    .multilineTextAlignment(.trailing)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Review streak")
-            .accessibilityValue(accessibilityValue)
         }
-    }
-
-    private var flameDisc: some View {
-        Circle()
-            .fill(
-                LinearGradient(
-                    colors: [palette.cardStateRelearn, palette.cardStateLearning],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-            .frame(width: 64, height: 64)
-            .overlay {
-                Image(systemName: streak > 0 ? "flame.fill" : "flame")
-                    .amgiFont(.sectionHeading)
-                    .foregroundStyle(palette.surfaceElevated)
-            }
-            .opacity(streak > 0 ? 1 : 0.4)
-            .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Review streak")
+        .accessibilityValue(accessibilityValue)
     }
 
     private var streakLabel: String {

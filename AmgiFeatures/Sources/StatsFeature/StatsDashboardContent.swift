@@ -12,6 +12,7 @@ import StatsCharts
 import AnkiKit
 
 struct StatsDashboardContent: View {
+    @Environment(\.palette) private var palette
 
     enum State {
         case loading
@@ -31,7 +32,7 @@ struct StatsDashboardContent: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: AmgiSpacing.lg) {
+            LazyVStack(spacing: 24) {
                 filters
 
                 if let streak {
@@ -58,7 +59,10 @@ struct StatsDashboardContent: View {
                         .animation(AmgiMotion.standard, value: isRefreshing)
                 }
             }
-            .padding(AmgiSpacing.lg)
+            .frame(maxWidth: 740)
+            .padding(20)
+            .padding(.bottom, 48)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -67,6 +71,7 @@ struct StatsDashboardContent: View {
     private var filters: some View {
         HStack(spacing: AmgiSpacing.md) {
             deckMenu
+            Spacer()
             periodMenu
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -127,6 +132,7 @@ struct StatsDashboardContent: View {
         }
         .amgiFont(.body)
         .amgiCapsuleControl()
+        .foregroundStyle(palette.textPrimary)
     }
 
     // MARK: - Charts

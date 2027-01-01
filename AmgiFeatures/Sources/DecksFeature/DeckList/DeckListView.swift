@@ -10,20 +10,18 @@ package import AppCore
 import AppShared
 import UI
 import Theme
-import AnkiKit
+package import AnkiKit
 import AnkiClients
 import Dependencies
 import Sharing
-import BrowseFeature
 
 package struct DeckListView: View {
     private let onSwitchProfile: (AmgiAccount) async -> Void
-    private let onSync: () -> Void
+    private let onStudy: ((DeckID) -> Void)?
     private let onImport: () -> Void
     @Dependency(\.collectionStore) private var store
     @State private var model: DeckListModel
     @State private var showCreateSheet = false
-    @State private var showBrowse = false
     @State private var renameTarget: DeckRowViewData?
     @State private var pendingDeck: DeckInfo?
     @State private var accounts = AccountStore.shared
@@ -32,11 +30,11 @@ package struct DeckListView: View {
 
     package init(
         onSwitchProfile: @escaping (AmgiAccount) async -> Void,
-        onSync: @escaping () -> Void,
-        onImport: @escaping () -> Void
+        onImport: @escaping () -> Void,
+        onStudy: ((DeckID) -> Void)? = nil
     ) {
         self.onSwitchProfile = onSwitchProfile
-        self.onSync = onSync
+        self.onStudy = onStudy
         self.onImport = onImport
         _model = State(initialValue: DeckListModel())
     }
@@ -49,7 +47,7 @@ package struct DeckListView: View {
         onImport: @escaping () -> Void = {}
     ) {
         self.onSwitchProfile = onSwitchProfile
-        self.onSync = onSync
+        self.onStudy = nil
         self.onImport = onImport
         _model = State(initialValue: model)
     }
@@ -59,22 +57,20 @@ package struct DeckListView: View {
             state: model.state,
             selectedDeckID: pendingDeck?.id.rawValue,
             onRefresh: { await model.load() },
-            onStartReview: { pendingDeck = model.firstReviewableDeck() },
+            onStartReview: {
+                guard let deck = model.firstReviewableDeck() else { return }
+                if let onStudy { onStudy(deck.id) } else { pendingDeck = deck }
+            },
             onTapDeck: { row in pendingDeck = row.asDeckInfo },
             onDeleteDeck: { rawID in await model.delete(DeckID(rawID)) },
             onRenameDeck: { row in renameTarget = row },
             onCreateDeck: { showCreateSheet = true }
         )
         .equatable()
-        .navigationTitle("Library")
+        .navigationTitle("Study")
         .navigationDestination(item: $pendingDeck) { deck in
             DeckDetailView(deck: deck)
         }
-        #if canImport(UIKit)
-        .navigationDestination(isPresented: $showBrowse) {
-            BrowseView()
-        }
-        #endif
         .toolbar { toolbarContent }
         .sheet(isPresented: $showCreateSheet) {
             CreateDeckSheet {
@@ -97,10 +93,6 @@ package struct DeckListView: View {
             }
         }
         ToolbarItem(placement: .primaryAction) {
-            Button("Sync", systemImage: "arrow.triangle.2.circlepath", action: onSync)
-                .keyboardShortcut("r", modifiers: .command)
-        }
-        ToolbarItem(placement: .primaryAction) {
             Button("New Deck", systemImage: "plus") {
                 showCreateSheet = true
             }
@@ -108,13 +100,6 @@ package struct DeckListView: View {
         }
         ToolbarItem(placement: .primaryAction) {
             Menu {
-                #if canImport(UIKit)
-                Button {
-                    showBrowse = true
-                } label: {
-                    Label("Browse Notes", systemImage: "doc.text")
-                }
-                #endif
                 Button(action: onImport) {
                     Label("Import Deck…", systemImage: "square.and.arrow.down")
                 }

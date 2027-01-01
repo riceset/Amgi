@@ -55,15 +55,9 @@ struct SettingsIconTile: View {
 
     var body: some View {
         Image(systemName: systemImage)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 30, height: 30)
-            .background(
-                tone.color(palette),
-                // Mock says 7; `AmgiRadius.small` is 8. Rounding to the token
-                // rather than adding a ninth radius for a 1pt difference.
-                in: RoundedRectangle(cornerRadius: AmgiRadius.small, style: .continuous)
-            )
+            .amgiFont(.body)
+            .foregroundStyle(palette.textSecondary)
+            .frame(width: 24, height: 24)
             .accessibilityHidden(true)
     }
 }
@@ -101,8 +95,13 @@ struct SettingsRowLink<Destination: View>: View {
                 chevron
             }
             .padding(.horizontal, AmgiSpacing.lg)
+            #if targetEnvironment(macCatalyst)
+            .padding(.vertical, 6)
+            .frame(minHeight: 36)
+            #else
             .padding(.vertical, AmgiSpacing.md)
             .frame(minHeight: 44)
+            #endif
             .contentShape(Rectangle())
         }
         .buttonStyle(.pressScale)

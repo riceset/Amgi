@@ -1,7 +1,7 @@
 import ProjectDescription
 
 public enum AmgiModule {
-    public static let libraryDestinations = Destinations.iOS.union(Destinations.macOS)
+    public static let libraryDestinations = Destinations.iOS.union(Destinations.macOS).union([.macCatalyst])
 
     public static func target(
         _ name: String,

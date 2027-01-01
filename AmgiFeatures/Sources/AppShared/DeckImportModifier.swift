@@ -18,6 +18,14 @@ private struct DeckImportModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            #if targetEnvironment(macCatalyst)
+            .dropDestination(for: URL.self) { urls, _ in
+                guard urls.count == 1, let url = urls.first, url.isFileURL,
+                      ["apkg", "colpkg"].contains(url.pathExtension.lowercased()) else { return false }
+                handleImport(.success(url))
+                return true
+            }
+            #endif
             .fileImporter(isPresented: $isPresented, allowedContentTypes: [.data]) { result in
                 handleImport(result)
             }

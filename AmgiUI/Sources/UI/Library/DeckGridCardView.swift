@@ -43,6 +43,8 @@ public struct DeckGridCardView: View {
         self.onRename = onRename
     }
 
+    @Environment(\.emojiProfile) private var profile
+
     public var body: some View {
         Button(action: onTap) {
             AmgiCard(
@@ -86,7 +88,7 @@ public struct DeckGridCardView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: AmgiSpacing.sm) {
-            DeckTile(name: data.name, isFiltered: data.isFiltered)
+            DeckEmojiLabel(profile: profile, id: data.id, name: data.name).amgiFont(.cardTitle).accessibilityHidden(true)
             Spacer(minLength: 0)
             if data.totalCount == 0 {
                 Image(systemName: "checkmark")

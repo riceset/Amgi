@@ -19,20 +19,34 @@ public struct StatsChartStack: View {
         self.isCompact = isCompact
     }
 
+    private enum Report: String, CaseIterable {
+        case activity = "Activity", cards = "Cards", recall = "Recall"
+    }
+    @State private var report = Report.activity
+
     public var body: some View {
         PeriodStatsCard(period: period, today: graphs.today, reviews: graphs.reviews)
-        FutureDueChart(futureDue: graphs.futureDue, period: period)
-        if !isCompact {
-            HeatmapChartOptimized(reviews: graphs.reviews)
+        Picker("Report", selection: $report) {
+            ForEach(Report.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }
-        ReviewsChart(reviews: graphs.reviews, period: period)
-        CardCountsChart(cardCounts: graphs.cardCounts)
-        IntervalsChart(intervals: graphs.intervals)
-        EaseChart(eases: graphs.eases)
-        HourlyChart(hours: graphs.hours, period: period)
-        ButtonsChart(buttons: graphs.buttons, period: period)
-        AddedChart(added: graphs.added, period: period)
-        RetentionChart(trueRetention: graphs.trueRetention)
-        RetrievabilityChart(retrievability: graphs.retrievability)
+        .pickerStyle(.segmented)
+        switch report {
+        case .activity:
+            FutureDueChart(futureDue: graphs.futureDue, period: period)
+            if !isCompact {
+                HeatmapChartOptimized(reviews: graphs.reviews)
+            }
+            ReviewsChart(reviews: graphs.reviews, period: period)
+            HourlyChart(hours: graphs.hours, period: period)
+        case .cards:
+            CardCountsChart(cardCounts: graphs.cardCounts)
+            IntervalsChart(intervals: graphs.intervals)
+            EaseChart(eases: graphs.eases)
+            AddedChart(added: graphs.added, period: period)
+        case .recall:
+            ButtonsChart(buttons: graphs.buttons, period: period)
+            RetentionChart(trueRetention: graphs.trueRetention)
+            RetrievabilityChart(retrievability: graphs.retrievability)
+        }
     }
 }

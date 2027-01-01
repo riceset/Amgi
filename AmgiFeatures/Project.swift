@@ -324,6 +324,7 @@ let project = AmgiModule.project(
                 .target(name: "AppCore"),
                 .target(name: "AppShared"),
                 .target(name: "DecksFeature"),
+                .target(name: "BrowseFeature"),
                 .target(name: "ReaderFeature"),
                 .target(name: "ReviewFeature"),
                 .target(name: "SettingsFeature"),

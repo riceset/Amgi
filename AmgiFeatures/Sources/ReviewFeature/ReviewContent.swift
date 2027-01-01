@@ -56,10 +56,6 @@ struct ReviewContent: View {
                 macChrome
                 #endif
 
-                if showRemainingDays && session.startError == nil {
-                    ReviewProgressBar(session: session)
-                }
-
                 if let startError = session.startError {
                     ReviewStartFailureView(message: startError) { session.start() }
                 } else if session.isFinished {
@@ -80,6 +76,9 @@ struct ReviewContent: View {
             .background(palette.background)
             .reviewHaptics(session: session)
             .reviewStudyNotice(session.studyNotice)
+            #if targetEnvironment(macCatalyst)
+            .navigationTitle("\u{200B}")
+            #endif
             .navigationBarTitleDisplayMode(.inline)
             #if canImport(UIKit)
             .toolbar {
@@ -92,11 +91,9 @@ struct ReviewContent: View {
                     .accessibilityLabel("Close")
                 }
                 ToolbarItem(placement: .principal) {
-                    ReviewDeckTitle(session: session)
-                }
-                if showRemainingDays {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        ReviewPositionCounter(session: session)
+                    VStack(spacing: 2) {
+                        ReviewDeckTitle(session: session)
+                        if showRemainingDays { ReviewPositionCounter(session: session) }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -192,11 +189,13 @@ struct ReviewContent: View {
 private struct CardChromeToolbar: ViewModifier {
     let session: ReviewSession
     let enabled: Bool
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
+        let matches = enabled && session.cardChromeIsDark == (scheme == .dark)
         content
             .toolbarBackground(
-                enabled ? session.cardChromeColor : Color.clear,
+                matches ? session.cardChromeColor : Color(uiColor: .systemBackground),
                 for: .navigationBar
             )
             .toolbarBackground(
@@ -204,7 +203,7 @@ private struct CardChromeToolbar: ViewModifier {
                 for: .navigationBar
             )
             .toolbarColorScheme(
-                enabled && session.cardChromeIsDark ? .dark : .light,
+                scheme,
                 for: .navigationBar
             )
     }
@@ -314,8 +313,8 @@ private struct ReviewDeckTitle: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        Text(session.deckName)
-            .amgiFont(.bodyEmphasis)
+        DeckEmojiLabel(profile: AccountStore.shared.selectedID, id: session.deckId.rawValue, name: session.deckName)
+            .amgiFont(.cardTitle)
             .foregroundStyle(palette.textPrimary)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -359,6 +358,7 @@ private struct ReviewUndoButton: View {
 // MARK: - Card actions
 
 private struct CardActionsMenu: View {
+    @AppStorage(ReviewPreferences.keyboardOnly) private var keyboardOnly = false
     let session: ReviewSession
     let cardActions: CardContextMenuModel
     @Binding var destination: ReviewDestination?
@@ -368,6 +368,10 @@ private struct CardActionsMenu: View {
 
     var body: some View {
         Menu {
+            #if targetEnvironment(macCatalyst) || os(macOS)
+            Toggle("Keyboard Only", systemImage: "keyboard", isOn: $keyboardOnly)
+            Divider()
+            #endif
             if let cardId = session.currentCardId {
                 CardFlagPicker(
                     model: cardActions,
@@ -433,29 +437,6 @@ private struct CardActionsMenu: View {
                 )
         }
         .accessibilityLabel("Card actions")
-    }
-}
-
-// MARK: - Progress
-
-private struct ReviewProgressBar: View {
-    let session: ReviewSession
-
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        let fraction = min(max(session.progressFraction, 0), 1)
-        ZStack(alignment: .leading) {
-            Capsule().fill(palette.separator)
-            Capsule()
-                .fill(palette.accent)
-                .scaleEffect(x: fraction, y: 1, anchor: .leading)
-        }
-        .frame(height: 3)
-        .padding(.horizontal)
-        .padding(.top, 6)
-        .padding(.bottom, 2)
-        .animation(AmgiMotion.standard, value: fraction)
     }
 }
 

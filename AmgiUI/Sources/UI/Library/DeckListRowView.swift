@@ -32,18 +32,24 @@ public struct DeckListRowView: View {
         self.onRename = onRename
     }
 
+    @Environment(\.emojiProfile) private var profile
+
     public var body: some View {
         Button(action: onTap) {
             HStack(spacing: 12) {
-                DeckTile(name: data.name, isFiltered: data.isFiltered)
+                DeckEmojiLabel(profile: profile, id: data.id, name: data.name)
+                    .amgiFont(.cardTitle)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(data.name)
                         .amgiFont(.body)
-                        .bold()
-                        .foregroundStyle(palette.textPrimary)
-                    Text(metaLine)
+                            .foregroundStyle(palette.textPrimary)
+                    if data.subdeckCount > 0 || data.totalCount == 0 {
+                        Text(metaLine)
                         .amgiFont(.caption)
                         .foregroundStyle(palette.textSecondary)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 trailingContent
@@ -77,24 +83,19 @@ public struct DeckListRowView: View {
     }
 
     private var metaLine: String {
-        switch (data.totalCount, data.subdeckCount) {
-        case (0, _):           return "Up to date"
-        case (let n, 0):       return "\(n) due"
-        case (let n, let s):   return "\(n) due · \(s) subdeck\(s == 1 ? "" : "s")"
-        }
+        if data.subdeckCount == 0 { return "Up to date" }
+        return "\(data.subdeckCount) subdeck\(data.subdeckCount == 1 ? "" : "s")"
     }
 
     @ViewBuilder
     private var trailingContent: some View {
         if data.totalCount == 0 {
-            Image(systemName: "checkmark")
-                .foregroundStyle(palette.textTertiary)
+            Image(systemName: "checkmark").foregroundStyle(palette.textTertiary)
         } else {
-            DeckCountBadges(
-                newCount: data.newCount,
-                learnCount: data.learnCount,
-                reviewCount: data.reviewCount
-            )
+            Text("\(data.totalCount)")
+                .monospacedDigit()
+                .foregroundStyle(palette.accent)
+                .accessibilityLabel("\(data.totalCount) due")
         }
     }
 }

@@ -49,6 +49,10 @@ public struct LibraryListContent: View {
         self.onCreateDeck = onCreateDeck
     }
 
+    @Environment(\.palette) private var palette
+    @Environment(\.emojiProfile) private var profile
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     public var body: some View {
         switch state {
         case .loading:
@@ -72,8 +76,86 @@ public struct LibraryListContent: View {
                     .buttonStyle(.borderedProminent)
             }
         case .loaded(let rows, let hero, let heatmap):
-            loadedList(rows: rows, hero: hero, heatmap: heatmap)
+            GeometryReader { geometry in
+                if geometry.size.width >= 660 && !typeSize.isAccessibilitySize {
+                    board(rows: rows, hero: hero)
+                } else {
+                    loadedList(rows: rows, hero: hero, heatmap: heatmap)
+                }
+            }
         }
+    }
+
+    private func board(rows: [DeckRowViewData], hero: HeroData) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day())
+                    .amgiFont(.captionBold)
+                    .foregroundStyle(palette.textSecondary)
+                LibraryHeroCard(data: hero, onStartReview: onStartReview)
+                Divider()
+                HStack(alignment: .top, spacing: 12) {
+                    column("New", rows, \.newCount, palette.cardStateLearning)
+                    column("Learning", rows, \.learnCount, palette.accent)
+                    column("Review", rows, \.reviewCount, palette.positive)
+                }
+                Text("Decks").amgiFont(.cardTitle).padding(.top, 16)
+                VStack(spacing: 0) {
+                    ForEach(rows) { row in
+                        DeckListRowView(data: row, isSelected: row.id == selectedDeckID,
+                                        onTap: { onTapDeck(row) },
+                                        onDelete: { Task { await onDeleteDeck(row.id) } },
+                                        onRename: { onRenameDeck(row) })
+                            .contextMenu {
+                                Button("Rename") { onRenameDeck(row) }
+                            }
+                        if row.id != rows.last?.id { Divider() }
+                    }
+                }
+            }
+            .padding(.horizontal, 32)
+            .padding(.vertical, 38)
+            .frame(maxWidth: 880)
+            .frame(maxWidth: .infinity)
+        }
+        .refreshable { await onRefresh() }
+    }
+
+    private func column(_ title: String, _ rows: [DeckRowViewData],
+                        _ count: KeyPath<DeckRowViewData, Int>, _ color: Color) -> some View {
+        let active = rows.filter { $0[keyPath: count] > 0 }
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title).amgiFont(.captionBold)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(color.opacity(0.17), in: RoundedRectangle(cornerRadius: AmgiRadius.small))
+                Text("\(active.reduce(0) { $0 + $1[keyPath: count] })")
+                    .foregroundStyle(palette.textSecondary)
+                    .monospacedDigit()
+            }
+            ForEach(active) { row in
+                Button { onTapDeck(row) } label: {
+                    HStack(spacing: 6) {
+                        DeckEmojiLabel(profile: profile, id: row.id, name: row.name).accessibilityHidden(true)
+                        Text(row.name).amgiFont(.captionBold).lineLimit(2)
+                        Spacer(minLength: 0)
+                        Text("\(row[keyPath: count])").amgiFont(.caption).monospacedDigit()
+                    }
+                    .padding(10)
+                    .background(palette.surface, in: RoundedRectangle(cornerRadius: AmgiRadius.small))
+                }
+                .buttonStyle(.plain)
+            }
+            if active.isEmpty {
+                Text("Nothing due").amgiFont(.caption).foregroundStyle(palette.textSecondary)
+                    .padding(.horizontal, 8).padding(.vertical, 10)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, minHeight: 172, maxHeight: .infinity, alignment: .topLeading)
+        .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: AmgiRadius.inset))
     }
 
     @ViewBuilder
@@ -126,13 +208,6 @@ public struct LibraryListContent: View {
                 deckSectionHeader
             }
 
-            Section {
-                ActivityHeatmapCard(data: heatmap ?? .empty)
-                    .redacted(reason: heatmap == nil ? .placeholder : [])
-                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-            }
         }
         .libraryListStyle()
         .scrollContentBackground(.hidden)
