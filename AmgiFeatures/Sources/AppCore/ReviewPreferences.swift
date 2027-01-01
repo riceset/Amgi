@@ -19,6 +19,7 @@ public enum ReaderThemeMode: String, CaseIterable, Identifiable {
 
 public enum ReviewPreferences {
     public static let keyboardOnly = "review.keyboardOnly"
+    public static let tapToReveal = "review.tapToReveal"
     public static let fourRatings = "review.showFourRatings"
     public enum Keys {
         public static let playAudioInSilentMode = "review_pref_play_audio_in_silent_mode"

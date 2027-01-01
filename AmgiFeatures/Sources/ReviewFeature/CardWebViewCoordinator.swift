@@ -50,6 +50,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
     private let onAudioStateChange: ((Bool) -> Void)?
     private let onCardBackgroundColorChange: ((Color, Bool) -> Void)?
     private let onLookupRequested: ((String?, String?, CGPoint) -> Void)?
+    var tapToReveal = false
     private let onShowAnswerRequested: (() -> Void)?
 
     // MARK: Private state
@@ -80,6 +81,7 @@ final class CardWebViewCoordinator: NSObject, WKNavigationDelegate, WKScriptMess
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "amgiShowAnswer" {
+            if message.body as? String == "tap" && !tapToReveal { return }
             onShowAnswerRequested?()
             return
         }

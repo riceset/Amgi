@@ -739,6 +739,13 @@ document.addEventListener('click', function(event) {
 });
 window.open = function(url) { postOpenLink(url); return null; };
 
+window.addEventListener('click', function(event) {
+    if (!event.isTrusted || event.defaultPrevented || event.button !== 0) return;
+    if (event.target.closest('a, button, input, select, textarea, label, summary, audio, video, canvas, [onclick], [role="button"], [contenteditable]')) return;
+    if (window.getSelection()?.isCollapsed === false) return;
+    window.webkit?.messageHandlers?.amgiShowAnswer?.postMessage('tap');
+});
+
 // ===== TTS =====
 function amgiSpeakTts(btn) {
     if (!btn) return false;

@@ -38,6 +38,7 @@ struct ReviewCardArea: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @AppStorage(ReviewPreferences.tapToReveal) private var tapToReveal = true
     @AppStorage(ReviewPreferences.fourRatings) private var fourRatings = false
     @AppStorage(ReviewPreferences.keyboardOnly) private var keyboardOnly = false
     private enum Swipe {
@@ -116,7 +117,7 @@ struct ReviewCardArea: View {
 
             #if targetEnvironment(macCatalyst) || os(macOS)
             Group {
-                if keyboardOnly && !voiceOver && !session.isTypedAnswerCard {
+                if revealsOnTap || (keyboardOnly && !voiceOver && !session.isTypedAnswerCard) {
                     // Keep shortcuts in the view hierarchy without reserving a footer.
                     shortcutBar
                 } else if session.showAnswer {
@@ -132,6 +133,8 @@ struct ReviewCardArea: View {
                 } else {
                     answerButtons.frame(maxWidth: fourRatings ? 620 : 380)
                 }
+            } else if revealsOnTap {
+                shortcutBar
             } else {
                 revealButton.controlSize(.large).padding(.vertical, 12)
             }
@@ -139,7 +142,12 @@ struct ReviewCardArea: View {
         }
     }
 
+    private var revealsOnTap: Bool {
+        tapToReveal && !voiceOver && !session.isTypedAnswerCard && !session.showAnswer
+    }
+
     private var reservedBottom: CGFloat {
+        if revealsOnTap { return 0 }
         #if targetEnvironment(macCatalyst) || os(macOS)
         if keyboardOnly && !voiceOver && !session.isTypedAnswerCard { return 0 }
         #endif
@@ -279,6 +287,7 @@ struct ReviewCardArea: View {
                 session.updateCardChrome(color: color, isDark: isDark)
             },
             onLookupRequested: nil,
+            tapToReveal: revealsOnTap,
             onShowAnswerRequested: { session.revealAnswer() }
         )
     }

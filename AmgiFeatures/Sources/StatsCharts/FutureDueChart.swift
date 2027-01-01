@@ -79,10 +79,11 @@ public struct FutureDueChart: View {
                         )
                         .accessibilityValue(ChartSpeech.count(item.count, "card"))
                     }
+                    .chartXScale(range: .plotDimension(padding: 18))
                     .chartXAxis {
                         AxisMarks(values: .automatic(desiredCount: 5)) { _ in
                             AxisGridLine()
-                            AxisValueLabel(collisionResolution: .greedy)
+                            AxisValueLabel(anchor: .top, collisionResolution: .greedy)
                         }
                     }
                     .frame(height: cappedChartHeight)

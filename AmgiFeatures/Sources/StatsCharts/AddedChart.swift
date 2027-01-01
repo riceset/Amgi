@@ -61,10 +61,11 @@ public struct AddedChart: View {
                         .accessibilityLabel(ChartSpeech.day(item.day))
                         .accessibilityValue(ChartSpeech.count(item.count, "card"))
                     }
+                    .chartXScale(range: .plotDimension(padding: 18))
                     .chartXAxis {
                         AxisMarks(values: .automatic(desiredCount: 5)) { _ in
                             AxisGridLine()
-                            AxisValueLabel()
+                            AxisValueLabel(anchor: .top)
                         }
                     }
                     .frame(height: 180)

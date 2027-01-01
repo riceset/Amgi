@@ -9,6 +9,7 @@ package import SwiftUI
 import AppShared
 import AnkiKit
 import Theme
+import UI
 import SwiftUINavigation
 
 enum BrowseSortOrder: String, CaseIterable, Sendable {
@@ -59,8 +60,7 @@ package struct BrowseView: View {
 
     private var decoratedContent: some View {
         dialogContent
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
+            .compactTabTitle("Search")
             .toolbar { toolbarContent }
             .toolbarVisibility(selectionState.isSelectMode ? .hidden : .automatic, for: .tabBar)
             .navigationDestination(item: $pendingTool) { tool in
@@ -357,7 +357,11 @@ struct BrowseContent: View {
         } else if model.notes.isEmpty && !model.isLoading {
             ContentUnavailableView.search(text: model.searchText)
         } else {
-            noteList
+            if #available(iOS 26, macOS 26, *) {
+                noteList.scrollEdgeEffectStyle(.hard, for: .top)
+            } else {
+                noteList
+            }
         }
     }
 
@@ -576,8 +580,7 @@ struct NoteRowView: View {
             selectionState: .constant(BrowseSelectionState()),
             onSwipeDelete: { _ in }
         )
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        .compactTabTitle("Search")
     }
 }
 #endif

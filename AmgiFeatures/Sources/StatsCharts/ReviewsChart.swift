@@ -98,10 +98,11 @@ public struct ReviewsChart: View {
                         "Mature": palette.cardStateMature,
                         "Filtered": palette.textTertiary,
                     ])
+                    .chartXScale(range: .plotDimension(padding: 18))
                     .chartXAxis {
                         AxisMarks(values: .automatic(desiredCount: 5)) { _ in
                             AxisGridLine()
-                            AxisValueLabel()
+                            AxisValueLabel(anchor: .top)
                         }
                     }
                     .frame(height: 180)

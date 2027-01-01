@@ -14,6 +14,7 @@ import ReviewFeature
 
 struct ReviewSettingsView: View {
     @AppStorage(ReviewPreferences.keyboardOnly) private var keyboardOnly = false
+    @AppStorage(ReviewPreferences.tapToReveal) private var tapToReveal = true
     @AppStorage(ReviewPreferences.fourRatings) private var fourRatings = false
     @Shared(.appStorage(ReviewPreferences.Keys.openLinksExternally))
     private var openLinksExternally: Bool = true
@@ -82,6 +83,8 @@ struct ReviewSettingsView: View {
                 SettingsToggleRow(title: "Keyboard Only", systemImage: "keyboard", tone: .accent, isOn: $keyboardOnly)
                 SettingsSeparator()
                 #endif
+                SettingsToggleRow(title: "Tap Card to Reveal Answer", systemImage: "hand.tap", tone: .accent, isOn: $tapToReveal)
+                SettingsSeparator()
                 SettingsToggleRow(
                     title: "Show Hard and Easy",
                     systemImage: "rectangle.split.3x1",

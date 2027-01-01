@@ -39,6 +39,7 @@ struct CardWebView {
     let onAudioStateChange: ((Bool) -> Void)?
     let onCardBackgroundColorChange: ((Color, Bool) -> Void)?
     let onLookupRequested: ((String?, String?, CGPoint) -> Void)?
+    let tapToReveal: Bool
     let onShowAnswerRequested: (() -> Void)?
 
     init(
@@ -61,6 +62,7 @@ struct CardWebView {
         onAudioStateChange: ((Bool) -> Void)? = nil,
         onCardBackgroundColorChange: ((Color, Bool) -> Void)? = nil,
         onLookupRequested: ((String?, String?, CGPoint) -> Void)? = nil,
+        tapToReveal: Bool = false,
         onShowAnswerRequested: (() -> Void)? = nil
     ) {
         self.html = html
@@ -82,6 +84,7 @@ struct CardWebView {
         self.onAudioStateChange = onAudioStateChange
         self.onCardBackgroundColorChange = onCardBackgroundColorChange
         self.onLookupRequested = onLookupRequested
+        self.tapToReveal = tapToReveal
         self.onShowAnswerRequested = onShowAnswerRequested
     }
 
@@ -191,6 +194,7 @@ struct CardWebView {
     }
 
     func updateWebView(_ webView: WKWebView, coordinator: CardWebViewCoordinator) {
+        coordinator.tapToReveal = tapToReveal
         let isDarkMode = colorScheme == .dark
         let alignTop = contentAlignment == .top
 

@@ -26,9 +26,9 @@ public struct EaseChart: View {
             .sorted(by: { $0.ease < $1.ease })
     }
 
-    private var averageEase: String {
+    private var medianEase: String {
         guard eases.average > 0 else { return "---" }
-        return String(format: "%.0f%%", eases.average / 10)
+        return String(format: "%.0f%%", eases.average)
     }
 
     public var body: some View {
@@ -41,7 +41,7 @@ public struct EaseChart: View {
                 HStack {
                     Text("Card Ease").amgiFont(.bodyEmphasis)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Avg: \(averageEase)")
+                    Text("Median: \(medianEase)")
                         .amgiFont(.captionBold)
                         .foregroundStyle(palette.textSecondary)
                 }
@@ -55,14 +55,15 @@ public struct EaseChart: View {
                             y: .value("Cards", item.count)
                         )
                         .foregroundStyle(palette.accent.gradient)
-                        .accessibilityLabel("\(item.ease / 10)% ease")
+                        .accessibilityLabel("\(item.ease)% ease")
                         .accessibilityValue(ChartSpeech.count(item.count, "card"))
                     }
+                    .chartXScale(range: .plotDimension(padding: 18))
                     .chartXAxis {
                         AxisMarks(values: .automatic(desiredCount: 5)) { value in
                             AxisGridLine()
-                            if let v = value.as(UInt32.self) {
-                                AxisValueLabel("\(v / 10)%")
+                            if let v = value.as(Int.self) {
+                                AxisValueLabel("\(v)%", anchor: .top)
                             }
                         }
                     }
