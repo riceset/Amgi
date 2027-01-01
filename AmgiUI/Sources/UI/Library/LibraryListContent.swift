@@ -208,8 +208,6 @@ public struct LibraryListContent: View {
                     .padding(.leading, CGFloat(min(item.depth, 4)) * 20)
                     .modifier(DeckRowChrome(isSelected: row.id == selectedDeckID, divider: row.id != visible.last?.row.id))
                 }
-            } header: {
-                Text("Decks").textCase(nil)
             }
         }
         .libraryListStyle()

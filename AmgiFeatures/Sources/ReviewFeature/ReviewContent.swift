@@ -373,11 +373,10 @@ private struct ReviewPositionCounter: View {
         let compact = "\(position.formatted(.number.notation(.compactName)))/\(total.formatted(.number.notation(.compactName)))"
         let label = exact.count <= 7 ? exact : (compact.count <= 7 ? compact : "\(percent)%")
         Text(verbatim: label)
-            .amgiFont(.caption)
+            .font(.system(.caption, design: .monospaced))
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .frame(maxWidth: 66)
-            .monospacedDigit()
             .foregroundStyle(palette.textSecondary)
             .contentTransition(.numericText())
             .animation(AmgiMotion.quick, value: position)

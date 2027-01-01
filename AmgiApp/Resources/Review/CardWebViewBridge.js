@@ -29,6 +29,8 @@ __AMGI_BASE_TAG__
         background-attachment: fixed;
     }
     body.amgi-centered { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 40px); }
+    /* Vertical writing templates can add inline padding to center their columns. */
+    body:not(.amgi-centered) .vt-wrap .vt-cols { padding-top: 0 !important; }
     .card-frame {
         width: 100%; box-sizing: border-box;
         overflow-x: auto;
