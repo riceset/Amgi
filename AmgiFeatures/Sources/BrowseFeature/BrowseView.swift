@@ -42,7 +42,11 @@ package struct BrowseView: View {
     // expression here blows past the Swift type-checker's time budget, so each
     // layer applies only a few modifiers.
     package var body: some View {
+        @Bindable var model = model
         decoratedContent
+            .searchable(text: $model.searchText, prompt: "Search notes")
+            .searchFocused($searchFocused)
+            .searchPresentationToolbarBehavior(.avoidHidingContent)
             .task { await model.loadInitial() }
             // Keyed on the assembled query so text, deck, and tag changes all
             // restart one search — SwiftUI cancels the previous run, which is
@@ -55,7 +59,7 @@ package struct BrowseView: View {
 
     private var decoratedContent: some View {
         dialogContent
-            .navigationTitle("Browse")
+            .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
             .toolbarVisibility(selectionState.isSelectMode ? .hidden : .automatic, for: .tabBar)
@@ -102,8 +106,7 @@ package struct BrowseView: View {
         BrowseContent(
             model: model,
             selectionState: $selectionState,
-            onSwipeDelete: { destination = .deleteNote($0) },
-            searchFocus: $searchFocused
+            onSwipeDelete: { destination = .deleteNote($0) }
         )
         .sheet(isPresented: $destination.addNote) {
             AddNoteView {
@@ -166,19 +169,27 @@ package struct BrowseView: View {
         } else {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    Button("Add Note", systemImage: "square.and.pencil") {
-                        destination = .addNote
+                    if !model.allDecks.isEmpty {
+                        Menu(model.activeDeck?.name ?? "All decks", systemImage: "rectangle.stack") {
+                            Button { model.activeDeck = nil } label: {
+                                if model.activeDeck == nil {
+                                    Label("All decks", systemImage: "checkmark")
+                                } else {
+                                    Text("All decks")
+                                }
+                            }
+                            Divider()
+                            ForEach(model.allDecks) { deck in
+                                Button { model.activeDeck = deck } label: {
+                                    if model.activeDeck?.id == deck.id {
+                                        Label(deck.name, systemImage: "checkmark")
+                                    } else {
+                                        Text(deck.name)
+                                    }
+                                }
+                            }
+                        }
                     }
-                    .keyboardShortcut("n", modifiers: .command)
-                    Button("Add Image Occlusion", systemImage: "rectangle.on.rectangle") {
-                        destination = .addImageOcclusion
-                    }
-                } label: {
-                    Label("Add", systemImage: "plus")
-                }
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
                     Button("Filter by tag", systemImage: "tag") { destination = .filterTag }
                     if let tag = model.activeTag {
                         Button("Clear tag “\(tag)”", systemImage: "xmark.circle") { model.activeTag = nil }
@@ -196,6 +207,15 @@ package struct BrowseView: View {
                                 }
                             }
                             .pickerStyle(.menu)
+                        }
+                    }
+                    Menu("Add", systemImage: "plus") {
+                        Button("Add Note", systemImage: "square.and.pencil") {
+                            destination = .addNote
+                        }
+                        .keyboardShortcut("n", modifiers: .command)
+                        Button("Add Image Occlusion", systemImage: "rectangle.on.rectangle") {
+                            destination = .addImageOcclusion
                         }
                     }
                     Section {
@@ -299,7 +319,7 @@ package struct BrowseView: View {
 // MARK: - BrowseContent
 
 /// Pure rendering for the Browse screen: the note list (with select-mode,
-/// swipe-to-delete, and paging hooks) plus the deck/tag filter bar. Reads
+/// swipe-to-delete, and paging hooks) with filters managed by the toolbar. Reads
 /// state from the model and drives mutations through it, but owns no I/O of
 /// its own — so it renders in a `#Preview` from a seeded model.
 struct BrowseContent: View {
@@ -308,43 +328,11 @@ struct BrowseContent: View {
     @Binding var selectionState: BrowseSelectionState
     let onSwipeDelete: (NoteRecord) -> Void
 
-    var searchFocus: FocusState<Bool>.Binding? = nil
-    @FocusState private var localFocus: Bool
-
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(palette.textSecondary)
-                TextField("Search notes", text: $model.searchText)
-                    .textFieldStyle(.plain)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .submitLabel(.search)
-                    .focused(searchFocus ?? $localFocus)
-                if !model.searchText.isEmpty {
-                    Button { model.searchText = "" } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel("Clear search")
-                    .tint(palette.textSecondary)
-                }
-            }
-            .padding(.leading, 14)
-            .padding(.trailing, 6)
-            .frame(minHeight: 44)
-            .background(palette.surfaceElevated, in: Capsule())
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            if !model.allDecks.isEmpty || model.activeTag != nil {
-                filterBar
-            }
-            statefulContent
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
-                .scrollDismissesKeyboard(.interactively)
-        }
-        .background(palette.background)
+        statefulContent
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .scrollDismissesKeyboard(.interactively)
+            .background(palette.background)
     }
 
     @ViewBuilder
@@ -415,6 +403,8 @@ struct BrowseContent: View {
                             .foregroundStyle(selectionState.contains(note.id) ? palette.accent : palette.textSecondary)
                             .accessibilityHidden(true)   // the .isSelected trait already says this
                         NoteRowView(note: note, notetypeName: model.notetypeNames[note.mid])
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .contentShape(Rectangle())
                 }
@@ -429,8 +419,11 @@ struct BrowseContent: View {
                         }
                     } label: {
                         NoteRowView(note: note, notetypeName: model.notetypeNames[note.mid])
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                             .onAppear { onRowAppear(note) }
                     }
+                    .navigationLinkIndicatorVisibility(.hidden)
                     NoteContextMenuButton(model: model, noteId: note.id) {
                         Task { await model.performSearch() }
                     }
@@ -461,44 +454,6 @@ struct BrowseContent: View {
         if note.id == model.notes.last?.id {
             Task { await model.loadNextPage() }
         }
-    }
-
-    // MARK: - Filter Bar
-
-    private var filterBar: some View {
-        HStack(spacing: 12) {
-            Menu {
-                Button("All decks") { model.activeDeck = nil }
-                Divider()
-                ForEach(model.allDecks) { deck in
-                    Button { model.activeDeck = deck } label: {
-                        if model.activeDeck?.id == deck.id {
-                            Label(deck.name, systemImage: "checkmark")
-                        } else {
-                            Text(deck.name)
-                        }
-                    }
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "rectangle.stack")
-                    Text(model.activeDeck?.name ?? "All decks").lineLimit(1).truncationMode(.head)
-                    Image(systemName: "chevron.down").amgiFont(.caption)
-                }
-                .amgiFont(.bodyEmphasis)
-            }
-            .tint(palette.textPrimary)
-            Spacer()
-            if let tag = model.activeTag {
-                Button { model.activeTag = nil } label: {
-                    Label(tag, systemImage: "xmark.circle.fill").lineLimit(1)
-                }
-                .accessibilityLabel("Clear tag \(tag)")
-            }
-        }
-        .padding(.horizontal, 20)
-        .frame(minHeight: 48)
-        .background(palette.background)
     }
 }
 
@@ -619,7 +574,7 @@ struct NoteRowView: View {
             selectionState: .constant(BrowseSelectionState()),
             onSwipeDelete: { _ in }
         )
-        .navigationTitle("Browse")
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -70,6 +70,20 @@ struct MainTabView: View {
                 // Catalyst hoists pushed destinations onto the split view itself.
                 // Recreate that stack when switching sections, retaining column visibility.
                 .id(navigationID)
+            } else if #available(iOS 26, *) {
+                TabView(selection: $selection) {
+                    ForEach(MainTab.allCases.filter { $0 != .browse }, id: \.self) { item in
+                        Tab(value: item) {
+                            destination(item)
+                        } label: {
+                            Image(systemName: item.icon).accessibilityLabel(item.rawValue)
+                        }
+                    }
+                    Tab(value: MainTab.browse, role: .search) {
+                        destination(.browse)
+                    }
+                }
+                .tabViewSearchActivation(.searchTabSelection)
             } else {
                 TabView(selection: $selection) {
                     ForEach(MainTab.allCases, id: \.self) { item in
