@@ -5,12 +5,14 @@
 //  Created by Vladimir Gusev on 27.03.2026.
 //
 
-import SwiftUI
+package import SwiftUI
+import AppCore
+import Sharing
 import Theme
 import AnkiClients
 import AnkiSync
 
-struct LoginSheet: View {
+package struct LoginSheet: View {
     @Environment(\.palette) private var palette
 
     @Binding var isPresented: Bool
@@ -21,7 +23,16 @@ struct LoginSheet: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
 
-    var body: some View {
+    @Shared(.syncMode) private var syncMode
+    private let setupAnkiWeb: Bool
+
+    package init(isPresented: Binding<Bool>, setupAnkiWeb: Bool = false, onSuccess: @escaping () -> Void) {
+        _isPresented = isPresented
+        self.setupAnkiWeb = setupAnkiWeb
+        self.onSuccess = onSuccess
+    }
+
+    package var body: some View {
         NavigationStack {
             Form {
                 Section {
@@ -50,11 +61,14 @@ struct LoginSheet: View {
                     .disabled(username.isEmpty || password.isEmpty || isLoading)
                 }
             }
-            .navigationTitle("Login")
+            .scrollContentBackground(.hidden)
+            .background(palette.background)
+            .interactiveDismissDisabled(isLoading)
+            .navigationTitle(setupAnkiWeb ? "AnkiWeb" : "Login")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { isPresented = false }
+                    Button("Cancel") { isPresented = false }.disabled(isLoading)
                 }
             }
         }
@@ -67,7 +81,8 @@ private extension LoginSheet {
         isLoading = true
         errorMessage = nil
         do {
-            _ = try await SyncClient.login(username: username, password: password)
+            _ = try await SyncClient.login(username: username, password: password, setupAnkiWeb: setupAnkiWeb)
+            if setupAnkiWeb { $syncMode.withLock { $0 = .custom } }
             isPresented = false
             onSuccess()
         } catch {

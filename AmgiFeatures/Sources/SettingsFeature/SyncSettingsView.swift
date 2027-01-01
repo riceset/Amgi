@@ -34,7 +34,7 @@ struct SyncSettingsView: View {
         .navigationTitle("Sync Server")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showServerSetup) {
-            ServerSetupSheet(isPresented: $showServerSetup) {
+            LoginSheet(isPresented: $showServerSetup, setupAnkiWeb: true) {
                 endpoint = KeychainHelper.loadEndpoint()
                 username = KeychainHelper.loadUsername()
                 isLoggedIn = KeychainHelper.loadHostKey() != nil
@@ -66,13 +66,7 @@ struct SyncSettingsView: View {
 
     @ViewBuilder
     private func configuredSections(endpoint: String) -> some View {
-        if endpoint == SyncEndpoint.ankiWeb || endpoint == "https://sync.ankiweb.net" {
-            SettingsGroup {
-                AnkiMobileAttributionView()
-                    .padding(AmgiSpacing.lg)
-            }
-            .padding(.top, AmgiSpacing.lg)
-        } else {
+        if endpoint != SyncEndpoint.ankiWeb && endpoint != "https://sync.ankiweb.net" {
             SettingsFootnote("Current server: \(endpoint). Disable sync before setting up AnkiWeb.")
         }
 
@@ -134,7 +128,7 @@ struct SyncSettingsView: View {
             )
             SettingsSeparator()
             SettingsButtonRow(
-                title: "Set Up AnkiWeb…",
+                title: "Sign in to AnkiWeb…",
                 systemImage: "arrow.triangle.2.circlepath",
                 tone: .accent
             ) {

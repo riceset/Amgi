@@ -144,13 +144,15 @@ extension SyncClient: DependencyKey {
 
     public static func login(
         username: String,
-        password: String
+        password: String,
+        setupAnkiWeb: Bool = false
     ) async throws -> String {
         @Dependency(\.syncService) var syncService
 
         logger.info("Logging in as \(username)")
-        let endpoint = KeychainHelper.loadEndpoint() ?? ""
+        let endpoint = setupAnkiWeb ? SyncEndpoint.ankiWeb : (KeychainHelper.loadEndpoint() ?? "")
         let hostKey = try await syncService.login(endpoint, username, password)
+        if setupAnkiWeb { try SyncEndpoint.configureAnkiWeb() }
         try KeychainHelper.saveHostKey(hostKey)
         try KeychainHelper.saveUsername(username)
         return hostKey

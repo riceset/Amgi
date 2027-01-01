@@ -26,8 +26,6 @@ struct SyncSheetContent: View {
     let state: SyncSheetState
     let endpoint: String?
     let username: String?
-    let syncMode: SyncMode
-    let isAnkiWeb: Bool
     let logEntries: [SyncLogEntry]
     let lastSyncedLabel: String
     let footerError: String?
@@ -58,11 +56,6 @@ struct SyncSheetContent: View {
             VStack(spacing: 20) {
                 serverConfigSection
                     .padding(.top)
-
-                if isAnkiWeb {
-                    AnkiMobileAttributionView()
-                        .padding(.horizontal)
-                }
 
                 Spacer()
                 stateView
@@ -98,7 +91,7 @@ struct SyncSheetContent: View {
         case .needsFullSync(let requirement):
             fullSyncChoiceView(requirement.reason)
         case .noServer:
-            noServerView
+            EmptyView()
         }
     }
 
@@ -132,13 +125,13 @@ struct SyncSheetContent: View {
                     .accessibilityLabel("Account actions")
                 }
                 .padding(.horizontal)
-            } else if syncMode == .local {
+            } else {
                 HStack {
                     Label("Syncing is disabled", systemImage: "iphone")
                         .amgiFont(.caption)
                         .foregroundStyle(palette.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Set Up AnkiWeb") { onSetUpServer() }
+                    Button("Sign in to AnkiWeb") { onSetUpServer() }
                         .amgiFont(.caption)
                 }
                 .padding(.horizontal)
@@ -179,23 +172,6 @@ struct SyncSheetContent: View {
                 .amgiFont(.micro)
                 .foregroundStyle(palette.textTertiary)
                 .multilineTextAlignment(.center)
-        }
-    }
-
-    @ViewBuilder
-    private var noServerView: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "server.rack")
-                .font(.system(size: 48))
-                .foregroundStyle(palette.textSecondary)
-            Text("Sync is off")
-                .amgiFont(.sectionHeading)
-            Text("Use AnkiWeb to sync across devices.")
-                .amgiFont(.caption)
-                .foregroundStyle(palette.textSecondary)
-                .multilineTextAlignment(.center)
-            Button("Set Up AnkiWeb") { onSetUpServer() }
-                .buttonStyle(.borderedProminent)
         }
     }
 

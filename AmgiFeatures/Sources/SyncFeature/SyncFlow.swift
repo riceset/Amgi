@@ -26,6 +26,8 @@ private struct SyncFlowModifier: ViewModifier {
     @Dependency(\.syncCoordinator) private var coordinator
     @Dependency(\.collectionStore) private var store
 
+    @Shared(.syncMode) private var syncMode
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var toast = SyncToastController()
     @State private var showSheet = false
 
@@ -38,7 +40,8 @@ private struct SyncFlowModifier: ViewModifier {
                 onFinished()
             } content: {
                 SyncSheet(isPresented: $showSheet)
-                    .presentationDetents([.fraction(0.7), .large])
+                    .presentationDetents(syncMode == .local && !typeSize.isAccessibilitySize
+                        ? [.height(200), .large] : [.fraction(0.7), .large])
                     .presentationDragIndicator(.visible)
             }
             .onChange(of: SyncToastController.needsAttention(coordinator.state)) { _, needs in

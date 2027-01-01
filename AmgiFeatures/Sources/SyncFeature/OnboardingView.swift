@@ -18,7 +18,6 @@ package struct OnboardingView: View {
     @Shared(.syncMode) private var syncMode
     @State private var showServerSetup = false
     @State private var showSyncChoice = false
-    @State private var endpointError: String?
 
     package init() {}
 
@@ -51,49 +50,26 @@ package struct OnboardingView: View {
                 .foregroundStyle(palette.textSecondary)
 
             VStack(spacing: AmgiSpacing.md) {
-                if showServerSetup {
-                    VStack(spacing: AmgiSpacing.md) {
-                        AnkiMobileAttributionView()
-                            .padding(.horizontal)
+                Button {
+                    withAnimation(AmgiMotion.standard) { showServerSetup = true }
+                } label: {
+                    Label("AnkiWeb", systemImage: "icloud")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(AmgiPrimaryButtonStyle())
 
-                        if let endpointError {
-                            Text(endpointError)
-                                .amgiStatusText(.danger, font: .caption)
-                                .padding(.horizontal)
-                        }
-
-                        Button("Continue") {
-                            saveAndContinue()
-                        }
-                        .buttonStyle(AmgiPrimaryButtonStyle())
-
-                        Button("Back") {
-                            withAnimation(AmgiMotion.standard) { showServerSetup = false }
-                        }
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
-                    }
-                    .transition(.opacity)
-                } else {
-                    VStack(spacing: AmgiSpacing.md) {
-                        Button {
-                            withAnimation(AmgiMotion.standard) { showServerSetup = true }
-                        } label: {
-                            Label("AnkiWeb", systemImage: "icloud")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(AmgiPrimaryButtonStyle())
-
-                        Button {
-                            $syncMode.withLock { $0 = .local }
-                            $onboardingCompleted.withLock { $0 = true }
-                        } label: {
-                            Label("Use Locally", systemImage: "iphone")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(AmgiSecondaryButtonStyle())
-                    }
-                    .transition(.opacity)
+                Button {
+                    $syncMode.withLock { $0 = .local }
+                    $onboardingCompleted.withLock { $0 = true }
+                } label: {
+                    Label("Use Locally", systemImage: "iphone")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(AmgiSecondaryButtonStyle())
+            }
+            .sheet(isPresented: $showServerSetup) {
+                LoginSheet(isPresented: $showServerSetup, setupAnkiWeb: true) {
+                    $onboardingCompleted.withLock { $0 = true }
                 }
             }
             .padding(.horizontal, 32)
@@ -107,19 +83,6 @@ package struct OnboardingView: View {
         .background(palette.background)
     }
 
-}
-
-private extension OnboardingView {
-    func saveAndContinue() {
-        do {
-            try SyncEndpoint.configureAnkiWeb()
-            endpointError = nil
-            $syncMode.withLock { $0 = .custom }
-            $onboardingCompleted.withLock { $0 = true }
-        } catch {
-            endpointError = error.localizedDescription
-        }
-    }
 }
 
 #if DEBUG

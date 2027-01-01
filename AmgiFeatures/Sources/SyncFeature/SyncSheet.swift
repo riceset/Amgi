@@ -61,23 +61,17 @@ struct SyncSheet: View {
     @State private var syncState: SyncSheetState = .idle
     @State private var showLogin = false
     @State private var showServerSetup = false
-    @Shared(.syncMode) private var syncMode
 
     init(isPresented: Binding<Bool>) {
         _isPresented = isPresented
     }
 
     var body: some View {
-        // Read the endpoint once per render — `body` re-evaluates on every
-        // sync-log line (coordinator.logEntries), and isAnkiWeb derives from
-        // the same value, so we avoid the extra keychain lookups.
         let endpoint = KeychainHelper.loadEndpoint()
         return SyncSheetContent(
             state: syncState,
             endpoint: endpoint,
             username: KeychainHelper.loadUsername(),
-            syncMode: syncMode,
-            isAnkiWeb: endpoint?.contains("ankiweb") ?? false,
             logEntries: coordinator.logEntries,
             lastSyncedLabel: lastSyncedLabel,
             footerError: footerError,
@@ -95,7 +89,7 @@ struct SyncSheet: View {
             }
         }
         .sheet(isPresented: $showServerSetup) {
-            ServerSetupSheet(isPresented: $showServerSetup) {
+            LoginSheet(isPresented: $showServerSetup, setupAnkiWeb: true) {
                 Task { await startSync() }
             }
         }
