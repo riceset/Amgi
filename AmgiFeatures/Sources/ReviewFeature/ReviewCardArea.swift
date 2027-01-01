@@ -31,6 +31,7 @@ struct ReviewCardArea: View {
     let showNextReviewTime: Bool
     let lookupHighlight: LookupHighlight
     let shortcutsEnabled: Bool
+    @Binding var swipePreview: SwipePreview?
     @Binding var lookupQuery: String?
 
     @Environment(\.palette) private var palette
@@ -182,7 +183,9 @@ struct ReviewCardArea: View {
             let width = proxy.size.width
             let threshold = min(width * 0.23, 110)
             let x = drag.distance
-            let rating: Rating = x < 0 ? .again : .good
+            let preview = usesSwipes && abs(x) > 12
+                ? SwipePreview(isGood: x > 0, ready: abs(x) >= threshold)
+                : nil
 
             // Keep WebKit stationary during tracking so scrolling and selection
             // never move the document out from under the finger.
@@ -191,25 +194,10 @@ struct ReviewCardArea: View {
                 .background(session.cardChromeColor)
                 .offset(x: reduceMotion ? 0 : exit)
                 .opacity(isCommitting ? 0 : 1)
-                .overlay(alignment: .bottom) {
-                    if usesSwipes && !isCommitting && abs(x) > 12 {
-                        HStack(spacing: 6) {
-                            Image(systemName: x < 0 ? "arrow.left" : "checkmark")
-                            Text(x < 0 ? "Again" : "Good")
-                            if showNextReviewTime, let interval = session.nextIntervals[rating] {
-                                Text(interval).monospacedDigit()
-                            }
-                        }
-                        .amgiFont(.bodyEmphasis)
-                        .foregroundStyle(x < 0 ? palette.danger : palette.positive)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .amgiMaterial(.regular, in: Capsule())
-                        .padding(.bottom, 24)
-                        .opacity(abs(x) >= threshold ? 1 : 0.55)
-                        .allowsHitTesting(false)
-                    }
+                .onChange(of: preview) { _, value in
+                    if !isCommitting { swipePreview = value }
                 }
+                .onDisappear { swipePreview = nil }
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 16, coordinateSpace: .global)
                         .updating($drag) { value, current, _ in
@@ -245,6 +233,7 @@ struct ReviewCardArea: View {
     }
 
     private func resetSwipe() {
+        swipePreview = nil
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
         withTransaction(transaction) {
@@ -256,6 +245,7 @@ struct ReviewCardArea: View {
     private func grade(_ rating: Rating, width: CGFloat = 480) {
         guard usesSwipes, shortcutsEnabled, !session.isAdvancing, !isCommitting,
               let id = session.currentCardId else { return }
+        swipePreview = SwipePreview(isGood: rating == .good, ready: true)
         withAnimation(AmgiMotion.quick, completionCriteria: .logicallyComplete) {
             exit = (rating == .again ? -1 : 1) * width * 1.15
             isCommitting = true

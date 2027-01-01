@@ -11,6 +11,8 @@ import Theme
 public struct DeckListRowView: View {
     let data: DeckRowViewData
     let isSelected: Bool
+    let isExpanded: Bool
+    let onToggle: (() -> Void)?
     let onTap: () -> Void
     let onDelete: () -> Void
     let onRename: () -> Void
@@ -21,10 +23,14 @@ public struct DeckListRowView: View {
     public init(
         data: DeckRowViewData,
         isSelected: Bool = false,
+        isExpanded: Bool = true,
+        onToggle: (() -> Void)? = nil,
         onTap: @escaping () -> Void,
         onDelete: @escaping () -> Void,
         onRename: @escaping () -> Void
     ) {
+        self.isExpanded = isExpanded
+        self.onToggle = onToggle
         self.data = data
         self.isSelected = isSelected
         self.onTap = onTap
@@ -35,35 +41,44 @@ public struct DeckListRowView: View {
     @Environment(\.emojiProfile) private var profile
 
     public var body: some View {
-        Button(action: onTap) {
-            HStack(spacing: 12) {
-                DeckEmojiLabel(profile: profile, id: data.id, name: data.name)
-                    .amgiFont(.cardTitle)
-                    .frame(width: 28)
-                    .accessibilityHidden(true)
-                HStack(spacing: 8) {
+        let expandable = !data.children.isEmpty && onToggle != nil
+        HStack(spacing: 0) {
+            Button(action: onTap) {
+                HStack(spacing: 12) {
+                    DeckEmojiLabel(profile: profile, id: data.id, name: data.name)
+                        .amgiFont(.cardTitle)
+                        .frame(width: 28)
+                        .accessibilityHidden(true)
                     Text(data.name)
                         .amgiFont(.body)
-                            .foregroundStyle(palette.textPrimary)
-                    if data.subdeckCount > 0 || data.totalCount == 0 {
-                        Text(metaLine).lineLimit(1).layoutPriority(-1)
-                        .amgiFont(.caption)
-                        .foregroundStyle(palette.textSecondary)
+                        .foregroundStyle(palette.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    trailingContent
+                    if !expandable {
+                        Image(systemName: "chevron.forward")
+                            .amgiFont(.micro)
+                            .foregroundStyle(palette.textTertiary)
+                            .accessibilityHidden(true)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                trailingContent
-                Image(systemName: "chevron.forward")
-                    .amgiFont(.micro)
-                    .foregroundStyle(palette.textTertiary)
-                    .accessibilityHidden(true)
+                .padding(.vertical, 8)
+                .frame(minHeight: 54)
+                .contentShape(Rectangle())
             }
-            .padding(.vertical, 8)
-            .frame(minHeight: 54)
-            .contentShape(Rectangle())
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            if expandable, let onToggle {
+                Button(action: onToggle) {
+                    Image(systemName: isExpanded ? "chevron.down" : "chevron.forward")
+                        .amgiFont(.caption)
+                        .foregroundStyle(palette.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .padding(.trailing, -14)
+                .accessibilityLabel(isExpanded ? "Collapse subdecks" : "Expand subdecks")
+            }
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             // A destructive swipe removes the row before the user can confirm.
             Button { showDeleteAlert = true } label: {
@@ -81,11 +96,6 @@ public struct DeckListRowView: View {
         } message: {
             Text("This will permanently delete the deck and all its cards.")
         }
-    }
-
-    private var metaLine: String {
-        if data.subdeckCount == 0 { return "Up to date" }
-        return "\(data.subdeckCount) subdeck\(data.subdeckCount == 1 ? "" : "s")"
     }
 
     @ViewBuilder

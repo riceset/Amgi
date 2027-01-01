@@ -43,6 +43,7 @@ struct ReviewContent: View {
     @Environment(\.lookupPopup) private var lookupPopup
     @State private var cardActions = CardContextMenuModel()
     @State private var confirmDeleteNote = false
+    @State private var swipePreview: SwipePreview?
     @State private var lookupHighlight = LookupHighlight()
 
     private var keyboardActive: Bool {
@@ -69,6 +70,7 @@ struct ReviewContent: View {
                         showNextReviewTime: showNextReviewTime,
                         lookupHighlight: lookupHighlight,
                         shortcutsEnabled: keyboardActive,
+                        swipePreview: $swipePreview,
                         lookupQuery: $destination.lookupText
                     )
                 }
@@ -91,7 +93,7 @@ struct ReviewContent: View {
                     .accessibilityLabel("Close")
                 }
                 ToolbarItem(placement: .principal) {
-                    ReviewDeckTitle(session: session)
+                    ReviewDeckTitle(session: session, preview: swipePreview, showInterval: showNextReviewTime)
                 }
                 if showRemainingDays {
                     if #available(iOS 26, *) {
@@ -166,7 +168,7 @@ struct ReviewContent: View {
             .accessibilityLabel("Close")
 
             Spacer()
-            ReviewDeckTitle(session: session)
+            ReviewDeckTitle(session: session, preview: swipePreview, showInterval: showNextReviewTime)
             Spacer()
 
             if showRemainingDays {
@@ -313,17 +315,48 @@ private extension ReviewSession.StudyNotice {
 
 // MARK: - Toolbar items
 
+struct SwipePreview: Equatable {
+    let isGood: Bool
+    let ready: Bool
+}
+
 private struct ReviewDeckTitle: View {
     let session: ReviewSession
+    let preview: SwipePreview?
+    let showInterval: Bool
 
     @Environment(\.palette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        DeckEmojiLabel(profile: AccountStore.shared.selectedID, id: session.deckId.rawValue, name: session.deckName)
-            .amgiFont(.cardTitle)
-            .foregroundStyle(palette.textPrimary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+        let transition: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.75).combined(with: .opacity)
+        ZStack {
+            if let preview {
+                HStack(spacing: 5) {
+                    Image(systemName: preview.isGood ? "checkmark" : "xmark")
+                        .fontWeight(.bold)
+                        .accessibilityLabel(preview.isGood ? "Good" : "Again")
+                    if showInterval, let interval = session.nextIntervals[preview.isGood ? .good : .again] {
+                        Text(interval).monospacedDigit()
+                    }
+                }
+                .amgiFont(.bodyEmphasis)
+                .foregroundStyle(preview.isGood ? palette.positive : palette.danger)
+                .opacity(preview.ready ? 1 : 0.65)
+                .scaleEffect(reduceMotion || preview.ready ? 1 : 0.9)
+                .id(preview.isGood)
+                .transition(transition)
+            } else {
+                DeckEmojiLabel(profile: AccountStore.shared.selectedID, id: session.deckId.rawValue, name: session.deckName)
+                    .amgiFont(.cardTitle)
+                    .foregroundStyle(palette.textPrimary)
+                    .transition(transition)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.65)
+        .frame(width: 76, height: 36)
+        .animation(reduceMotion ? .easeOut(duration: 0.12) : .spring(duration: 0.24, bounce: 0.18), value: preview)
     }
 }
 
@@ -442,10 +475,10 @@ private struct CardActionsMenu: View {
                 )
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis")
                 .foregroundStyle(
                     cardActions.currentFlag == 0
-                        ? palette.accent
+                        ? palette.textPrimary
                         : CardFlag.color(cardActions.currentFlag)
                 )
         }

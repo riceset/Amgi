@@ -27,7 +27,8 @@ public struct LibraryListContent: View {
     let onRenameDeck: (DeckRowViewData) -> Void
     let onCreateDeck: () -> Void
 
-    @AppStorage("appearance_deck_layout") private var layout: DeckLayout = .list
+    @State private var collapsed: Set<Int64> = []
+    private var collapseKey: String { "library.collapsedDecks.\(profile)" }
 
     public init(
         state: State,
@@ -160,6 +161,7 @@ public struct LibraryListContent: View {
 
     @ViewBuilder
     private func loadedList(rows: [DeckRowViewData], hero: HeroData, heatmap: HeatmapCardData?) -> some View {
+        let visible = visibleDecks(rows)
         List {
             Section {
                 LibraryHeroCard(
@@ -173,62 +175,47 @@ public struct LibraryListContent: View {
             }
 
             Section {
-                switch layout {
-                case .list:
-                    ForEach(rows) { row in
-                        DeckListRowView(
-                            data: row,
-                            isSelected: row.id == selectedDeckID,
-                            onTap: { onTapDeck(row) },
-                            onDelete: { Task { await onDeleteDeck(row.id) } },
-                            onRename: { onRenameDeck(row) }
-                        )
-                        .modifier(DeckRowChrome(isSelected: row.id == selectedDeckID, divider: row.id != rows.last?.id))
-                    }
-                case .grid:
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 150), spacing: AmgiSpacing.md)],
-                        spacing: AmgiSpacing.md
-                    ) {
-                        ForEach(rows) { row in
-                            DeckGridCardView(
-                                data: row,
-                                isSelected: row.id == selectedDeckID,
-                                onTap: { onTapDeck(row) },
-                                onDelete: { Task { await onDeleteDeck(row.id) } },
-                                onRename: { onRenameDeck(row) }
-                            )
-                        }
-                    }
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                ForEach(visible, id: \.row.id) { item in
+                    let row = item.row
+                    DeckListRowView(
+                        data: row,
+                        isSelected: row.id == selectedDeckID,
+                        isExpanded: !collapsed.contains(row.id),
+                        onToggle: {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                if collapsed.remove(row.id) == nil { collapsed.insert(row.id) }
+                            }
+                            UserDefaults.standard.set(collapsed.map { String($0) }, forKey: collapseKey)
+                        },
+                        onTap: { onTapDeck(row) },
+                        onDelete: { Task { await onDeleteDeck(row.id) } },
+                        onRename: { onRenameDeck(row) }
+                    )
+                    .padding(.leading, CGFloat(min(item.depth, 4)) * 20)
+                    .modifier(DeckRowChrome(isSelected: row.id == selectedDeckID, divider: row.id != visible.last?.row.id))
                 }
             } header: {
-                deckSectionHeader
+                Text("Decks").textCase(nil)
             }
-
         }
         .libraryListStyle()
+        .onChange(of: collapseKey, initial: true) { _, key in
+            let ids = UserDefaults.standard.stringArray(forKey: key) ?? []
+            collapsed = Set(ids.compactMap { Int64($0) })
+        }
         .scrollContentBackground(.hidden)
         .refreshable { await onRefresh() }
     }
 
-    private var deckSectionHeader: some View {
-        HStack {
-            Text("Decks")
-            Spacer()
-            Picker("Deck view", selection: $layout) {
-                ForEach(DeckLayout.allCases) { option in
-                    Label(option.label, systemImage: option.symbol).tag(option)
-                }
+    private func visibleDecks(_ rows: [DeckRowViewData], depth: Int = 0) -> [(row: DeckRowViewData, depth: Int)] {
+        var result: [(DeckRowViewData, Int)] = []
+        for row in rows {
+            result.append((row, depth))
+            if !row.children.isEmpty && !collapsed.contains(row.id) {
+                result += visibleDecks(row.children, depth: depth + 1)
             }
-            .pickerStyle(.segmented)
-            .labelStyle(.iconOnly)
-            .labelsHidden()
-            .frame(width: 96)
         }
-        .textCase(nil)
+        return result
     }
 }
 

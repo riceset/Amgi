@@ -13,21 +13,17 @@
 import UI
 import AnkiKit
 
-/// Flat row record. Built by the container from a top-level
-/// `DeckTreeNode` (children are flattened to a count) and mapped to
-/// `DeckRowViewData` before reaching UI.
 struct DeckListRow: Identifiable, Equatable, Hashable {
     let id: DeckID
     let name: String           // last segment, e.g. "한국어"
     let fullName: String       // full path, e.g. "Languages::한국어"
     let counts: DeckCounts
     let isFiltered: Bool
-    let subdeckCount: Int
+    let children: [DeckListRow]
+    var subdeckCount: Int { children.count }
 }
 
 extension DeckListRow {
-    /// Flatten a top-level `DeckTreeNode` into the row record: children
-    /// collapse to a count, everything else carries through.
     init(node: DeckTreeNode) {
         self.init(
             id: node.id,
@@ -35,7 +31,7 @@ extension DeckListRow {
             fullName: node.fullName,
             counts: node.counts,
             isFiltered: node.isFiltered,
-            subdeckCount: node.children.count
+            children: node.children.map(DeckListRow.init(node:))
         )
     }
 
@@ -52,7 +48,8 @@ extension DeckListRow {
             learnCount: counts.learnCount,
             reviewCount: counts.reviewCount,
             isFiltered: isFiltered,
-            subdeckCount: subdeckCount
+            subdeckCount: subdeckCount,
+            children: children.map(\.viewData)
         )
     }
 }
