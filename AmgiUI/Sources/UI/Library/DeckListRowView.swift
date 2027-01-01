@@ -13,6 +13,7 @@ public struct DeckListRowView: View {
     let isSelected: Bool
     let isExpanded: Bool
     let onToggle: (() -> Void)?
+    let onOverview: () -> Void
     let onTap: () -> Void
     let onDelete: () -> Void
     let onRename: () -> Void
@@ -25,6 +26,7 @@ public struct DeckListRowView: View {
         isSelected: Bool = false,
         isExpanded: Bool = true,
         onToggle: (() -> Void)? = nil,
+        onOverview: (() -> Void)? = nil,
         onTap: @escaping () -> Void,
         onDelete: @escaping () -> Void,
         onRename: @escaping () -> Void
@@ -33,6 +35,7 @@ public struct DeckListRowView: View {
         self.onToggle = onToggle
         self.data = data
         self.isSelected = isSelected
+        self.onOverview = onOverview ?? onTap
         self.onTap = onTap
         self.onDelete = onDelete
         self.onRename = onRename
@@ -43,12 +46,16 @@ public struct DeckListRowView: View {
     public var body: some View {
         let expandable = !data.children.isEmpty && onToggle != nil
         HStack(spacing: 0) {
+            Button(action: onOverview) {
+                DeckEmojiLabel(profile: profile, id: data.id, name: data.name)
+                    .amgiFont(.cardTitle)
+                    .frame(width: 44, height: 54)
+                    .contentShape(Rectangle())
+            }
+            .padding(.leading, -8)
+            .accessibilityLabel("Overview for \(data.name)")
             Button(action: onTap) {
                 HStack(spacing: 12) {
-                    DeckEmojiLabel(profile: profile, id: data.id, name: data.name)
-                        .amgiFont(.cardTitle)
-                        .frame(width: 28)
-                        .accessibilityHidden(true)
                     Text(data.name)
                         .amgiFont(.body)
                         .foregroundStyle(palette.textPrimary)
@@ -61,10 +68,12 @@ public struct DeckListRowView: View {
                             .accessibilityHidden(true)
                     }
                 }
+                .padding(.leading, 4)
                 .padding(.vertical, 8)
                 .frame(minHeight: 54)
                 .contentShape(Rectangle())
             }
+            .accessibilityHint("Start review")
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             if expandable, let onToggle {
                 Button(action: onToggle) {

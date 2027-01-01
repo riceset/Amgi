@@ -33,12 +33,12 @@ public struct LibraryHeroCard: View {
 
     public var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 16) {
+            HStack(spacing: 8) {
                 summary.fixedSize()
                 Spacer()
-                startButton.fixedSize()
+                startButton.fixedSize().padding(.trailing, 16)
             }
-            VStack(alignment: .leading, spacing: 12) { summary; startButton }
+            VStack(alignment: .leading, spacing: 12) { summary; startButton.padding(.horizontal, 16) }
         }
         .padding(.vertical, 6)
     }

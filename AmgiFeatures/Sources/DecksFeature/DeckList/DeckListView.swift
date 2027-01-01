@@ -64,7 +64,10 @@ package struct DeckListView: View {
                 guard let deck = model.firstReviewableDeck() else { return }
                 if let onStudy { onStudy(deck.id) } else { pendingDeck = deck }
             },
-            onTapDeck: { row in pendingDeck = row.asDeckInfo },
+            onOverview: { row in pendingDeck = row.asDeckInfo },
+            onTapDeck: { row in
+                if let onStudy { onStudy(DeckID(row.id)) } else { pendingDeck = row.asDeckInfo }
+            },
             onDeleteDeck: { rawID in await model.delete(DeckID(rawID)) },
             onRenameDeck: { row in renameTarget = row },
             onCreateDeck: { showCreateSheet = true }

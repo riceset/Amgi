@@ -22,6 +22,7 @@ public struct LibraryListContent: View {
     let selectedDeckID: Int64?
     let onRefresh: () async -> Void
     let onStartReview: () -> Void
+    let onOverview: (DeckRowViewData) -> Void
     let onTapDeck: (DeckRowViewData) -> Void
     let onDeleteDeck: (Int64) async -> Void
     let onRenameDeck: (DeckRowViewData) -> Void
@@ -35,6 +36,7 @@ public struct LibraryListContent: View {
         selectedDeckID: Int64? = nil,
         onRefresh: @escaping () async -> Void,
         onStartReview: @escaping () -> Void,
+        onOverview: ((DeckRowViewData) -> Void)? = nil,
         onTapDeck: @escaping (DeckRowViewData) -> Void,
         onDeleteDeck: @escaping (Int64) async -> Void,
         onRenameDeck: @escaping (DeckRowViewData) -> Void,
@@ -44,6 +46,7 @@ public struct LibraryListContent: View {
         self.selectedDeckID = selectedDeckID
         self.onRefresh = onRefresh
         self.onStartReview = onStartReview
+        self.onOverview = onOverview ?? onTapDeck
         self.onTapDeck = onTapDeck
         self.onDeleteDeck = onDeleteDeck
         self.onRenameDeck = onRenameDeck
@@ -104,6 +107,7 @@ public struct LibraryListContent: View {
                 VStack(spacing: 0) {
                     ForEach(rows) { row in
                         DeckListRowView(data: row, isSelected: row.id == selectedDeckID,
+                                        onOverview: { onOverview(row) },
                                         onTap: { onTapDeck(row) },
                                         onDelete: { Task { await onDeleteDeck(row.id) } },
                                         onRename: { onRenameDeck(row) })
@@ -136,16 +140,25 @@ public struct LibraryListContent: View {
                     .monospacedDigit()
             }
             ForEach(active) { row in
-                Button { onTapDeck(row) } label: {
-                    HStack(spacing: 6) {
-                        DeckEmojiLabel(profile: profile, id: row.id, name: row.name).accessibilityHidden(true)
-                        Text(row.name).amgiFont(.captionBold).lineLimit(2)
-                        Spacer(minLength: 0)
-                        Text("\(row[keyPath: count])").amgiFont(.caption).monospacedDigit()
+                HStack(spacing: 0) {
+                    Button { onOverview(row) } label: {
+                        DeckEmojiLabel(profile: profile, id: row.id, name: row.name)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
-                    .padding(10)
-                    .background(palette.surface, in: RoundedRectangle(cornerRadius: AmgiRadius.small))
+                    .accessibilityLabel("Overview for \(row.name)")
+                    Button { onTapDeck(row) } label: {
+                        HStack(spacing: 6) {
+                            Text(row.name).amgiFont(.captionBold).lineLimit(2)
+                            Spacer(minLength: 0)
+                            Text("\(row[keyPath: count])").amgiFont(.caption).monospacedDigit()
+                        }
+                        .padding(.trailing, 10)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
                 }
+                .background(palette.surface, in: RoundedRectangle(cornerRadius: AmgiRadius.small))
                 .buttonStyle(.plain)
             }
             if active.isEmpty {
@@ -187,6 +200,7 @@ public struct LibraryListContent: View {
                             }
                             UserDefaults.standard.set(collapsed.map { String($0) }, forKey: collapseKey)
                         },
+                        onOverview: { onOverview(row) },
                         onTap: { onTapDeck(row) },
                         onDelete: { Task { await onDeleteDeck(row.id) } },
                         onRename: { onRenameDeck(row) }
